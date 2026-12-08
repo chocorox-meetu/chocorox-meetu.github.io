@@ -138,7 +138,7 @@ if (hasGsap) {
     toggleClass: { targets: '#nav', className: 'in-hero' },
   });
   $('#nav').classList.add('in-hero');
-  if (!reduced) {
+  {
     gsap.timeline({ scrollTrigger: { trigger: heroEl, start: 'top top', end: '18% top', scrub: true } })
       .to('.hero__meta, .hero__scroll', { y: -40, opacity: 0, stagger: 0.05, ease: 'none' }, 0)
       .to('.hero__stripes', { yPercent: -30, rotate: -6, ease: 'none' }, 0);
@@ -153,7 +153,7 @@ $$('[data-dip]').forEach((el) => {
   inner.className = 'dip__in';
   while (el.firstChild) inner.appendChild(el.firstChild);
   el.appendChild(inner);
-  if (!reduced && hasGsap) {
+  if (hasGsap) {
     el.classList.add('is-dry');
     ScrollTrigger.create({ trigger: el, start: 'top 82%', once: true, onEnter: () => el.classList.remove('is-dry') });
   }
@@ -165,7 +165,7 @@ if (statement) {
   const words = statement.textContent.trim().split(/\s+/);
   statement.innerHTML = words.map((w) => `<span class="w">${w}</span>`).join(' ');
   const spans = $$('.w', statement);
-  if (reduced || !hasGsap) spans.forEach((s) => s.classList.add('on'));
+  if (!hasGsap) spans.forEach((s) => s.classList.add('on'));
   else ScrollTrigger.create({
     trigger: statement, start: 'top 80%', end: 'bottom 45%', scrub: true,
     onUpdate: (self) => { const n = Math.round(self.progress * spans.length); spans.forEach((s, i) => s.classList.toggle('on', i < n)); },
@@ -516,7 +516,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ------------------------------------------------------------------ custom cursor */
-if (finePointer && !reduced && hasGsap) {
+if (finePointer && hasGsap) {
   document.documentElement.classList.add('has-cursor');
   const cur = $('.cursor'), label = $('.cursor__label');
   const xTo = gsap.quickTo(cur, 'x', { duration: 0.35, ease: 'power3' });

@@ -622,10 +622,11 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 }
 
 /* ---------- Reduced motion ---------- */
+/* People who ask for less motion still get everything that moves only when they scroll
+   (the dip, the chocolate flood, dipping headings). What goes: things that move on their own. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-  .hero { height: auto; }
-  .story { margin-top: 0; padding-top: var(--section); }
-  .hero__sticky { position: relative; }
-  .story__statement .w { opacity: 1; }
+  .dip__in { transition-duration: .9s !important; }
+  .story__statement .w { transition-duration: .2s !important; }
+  .cursor__ring, .cursor__label { transition-duration: .3s !important; }
 }
