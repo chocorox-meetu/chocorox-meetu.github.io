@@ -23,9 +23,11 @@ export async function createHero({ canvas, logoUrl, isMobile = false, reducedMot
   pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 120);
-  const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(-6, 8, 10); scene.add(key);
+  const key = new THREE.DirectionalLight(0xffffff, 1.05); key.position.set(-6, 8, 10); scene.add(key);
   const rim = new THREE.DirectionalLight(0xffe6f1, 0.9); rim.position.set(8, -3, -6); scene.add(rim);
   scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+  const rimPink = new THREE.DirectionalLight(0xcc5a92, 0.9); rimPink.position.set(-9, 2, -7); scene.add(rimPink);
+  const glint = new THREE.PointLight(0xfff4ea, 0, 0, 2); glint.position.set(0, 0, 6); scene.add(glint);
 
   // ---------- Shared uniforms ----------
   const U = {
@@ -36,11 +38,13 @@ export async function createHero({ canvas, logoUrl, isMobile = false, reducedMot
     uMag: { value: hex('#cc5a92') },
     uPlum: { value: hex('#55343f') },
     uLime: { value: hex('#c9bf45') },
+    uMouse: { value: new THREE.Vector2(0, -99) },   // cursor position in logo space
+    uMouseAmp: { value: 0 },
   };
 
   const makeMaterial = (piece) => {
     const m = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, roughness: 0.42, metalness: 0, clearcoat: 0.85, clearcoatRoughness: 0.22, envMapIntensity: 0.42,
+      color: 0xffffff, roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 0.46,
     });
     const own = { uRest: { value: new THREE.Vector3() }, uSplit: { value: data.split[String(piece.line)] }, uIsLime: { value: piece.kind === 'lime' ? 1 : 0 } };
     m.onBeforeCompile = (shader) => {
@@ -50,12 +54,16 @@ export async function createHero({ canvas, logoUrl, isMobile = false, reducedMot
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLogo = position + uRest;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
-uniform float uTime, uDip, uTop, uBottom, uSplit, uIsLime;
+uniform float uTime, uDip, uTop, uBottom, uSplit, uIsLime, uMouseAmp;
+uniform vec2 uMouse;
 uniform vec3 uMag, uPlum, uLime;
 varying vec3 vLogo;
 float choc = 0.0;`)
         .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `
 float wave = sin(vLogo.x * 2.1 + uTime * 1.5) * 0.03 + sin(vLogo.x * 5.7 - uTime * 1.05) * 0.014;
+float md = vLogo.x - uMouse.x;
+// the chocolate swells up toward the cursor, with a little wobble
+wave += exp(-md * md * 0.9) * uMouseAmp * (0.48 + 0.06 * sin(uTime * 4.0 + md * 6.0));
 float dipLevel = mix(uBottom - 0.5, uTop + 0.7, uDip) + wave * 2.2;
 float level = uIsLime > 0.5 ? dipLevel : max(uSplit + wave, dipLevel);
 float aa = fwidth(vLogo.y) * 1.2 + 0.002;
@@ -125,6 +133,60 @@ vec4 diffuseColor = vec4(col, opacity);`)
   }
   if (crumbCount) { crumbs.instanceColor.needsUpdate = true; scene.add(crumbs); }
 
+  // ---------- Tagline crumbs: fly in over the chocolate and spell "Good things come in crumbs." ----------
+  const textScene = new THREE.Scene();
+  textScene.environment = scene.environment;
+  { const k2 = new THREE.DirectionalLight(0xfff1e0, 2.2); k2.position.set(-4, 6, 10); textScene.add(k2);
+    const r2 = new THREE.DirectionalLight(0xcc5a92, 1.1); r2.position.set(6, -4, 4); textScene.add(r2);
+    textScene.add(new THREE.AmbientLight(0xffffff, 0.35)); }
+  const TN = isMobile ? 1500 : 2400;
+  const tGeo = new THREE.IcosahedronGeometry(1, 0);
+  tGeo.setAttribute('position', crumbGeo.attributes.position.clone());
+  tGeo.computeVertexNormals();
+  const tMat = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0.05, flatShading: true, envMapIntensity: 0.9 });
+  const tCrumbs = new THREE.InstancedMesh(tGeo, tMat, TN);
+  tCrumbs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const tPal = ['#e2b778', '#d49a55', '#f1d6a6', '#c98a4b', '#f6e7c8', '#cc5a92', '#c9bf45'].map(hex);
+  const T = [];
+  for (let i = 0; i < TN; i++) {
+    const r = Math.random();
+    T.push({ tx: 0, ty: 0, sx: 0, sy: 0, sz: 0, ex: 0, ey: 0, ez: 0, d: Math.random(), s: (0.022 + Math.random() * 0.04) * (isMobile ? 1.3 : 1), rx: Math.random() * 6, ry: Math.random() * 6, w: (Math.random() - 0.5) * 6 });
+    tCrumbs.setColorAt(i, tPal[r < 0.06 ? 5 : r < 0.11 ? 6 : Math.floor(Math.random() * 5)]);
+  }
+  tCrumbs.instanceColor.needsUpdate = true;
+  textScene.add(tCrumbs);
+  // sample the tagline from a 2D canvas, then map the points into 3D
+  function layoutTagline() {
+    const portrait = W / H < 0.9;
+    const lines = portrait ? ['Good things', 'come in', 'crumbs.'] : ['Good things', 'come in crumbs.'];
+    const cw = 1400, fs = portrait ? 260 : 220, lh = fs * 1.02;
+    const ch = Math.ceil(lh * lines.length + fs * 0.4);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = '#000'; cx.textBaseline = 'top';
+    cx.font = `600 ${fs}px Poppins, "Segoe UI", sans-serif`;
+    const widest = Math.max(...lines.map((l) => cx.measureText(l).width));
+    const scale = Math.min(1, (cw - 20) / widest);
+    cx.setTransform(scale, 0, 0, scale, 10, 10);
+    lines.forEach((l, i) => cx.fillText(l, 0, i * lh));
+    const img = cx.getImageData(0, 0, cw, ch).data;
+    const pts = [];
+    const step = 3;
+    for (let y = 0; y < ch; y += step) for (let x = 0; x < cw; x += step) if (img[(y * cw + x) * 4 + 3] > 140) pts.push([x, y]);
+    const usedW = widest * scale + 20, usedH = lh * lines.length * scale + 10;
+    const worldW = viewW * (portrait ? 0.86 : 0.74);
+    const k = worldW / usedW;
+    for (let i = 0; i < TN; i++) {
+      const p = pts[Math.floor(Math.random() * pts.length)] || [0, 0];
+      const c = T[i];
+      c.tx = (p[0] - usedW / 2) * k + (Math.random() - 0.5) * k * step;
+      c.ty = -(p[1] - usedH / 2) * k + viewH * 0.05 + (Math.random() - 0.5) * k * step;
+      // start: low in the chocolate, spread wide; end: blown up and out
+      c.sx = (Math.random() - 0.5) * viewW * 1.4; c.sy = -viewH * (0.6 + Math.random() * 0.5); c.sz = (Math.random() - 0.5) * 6;
+      c.ex = c.tx * 1.6 + (Math.random() - 0.5) * viewW * 0.6; c.ey = viewH * (0.7 + Math.random() * 0.6); c.ez = 2 + Math.random() * 6;
+    }
+  }
+
   // ---------- Chocolate flood (screen-space) ----------
   const floodScene = new THREE.Scene();
   const floodCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -172,16 +234,18 @@ vec4 diffuseColor = vec4(col, opacity);`)
     floodMat.uniforms.uAspect.value = W / H;
     logo.position.y = portrait ? viewH * 0.07 : viewH * 0.06;
     C.forEach((c) => { if (c.x === 0 && c.y === 0) { c.x = (Math.random() - 0.5) * viewW * 1.3; c.y = (Math.random() - 0.5) * viewH * 1.3; } });
+    if (typeof layoutTagline === 'function') layoutTagline();
   }
   resize();
 
   // ---------- Interaction ----------
   const pointer = new THREE.Vector2(0, 0), target = new THREE.Vector2(0, 0), smooth = new THREE.Vector2(0, 0);
   const ray = new THREE.Raycaster();
-  let hovered = -1, pointerInside = false;
+  let hovered = -1, pointerInside = false, pointerMoved = false;
   const meshes = pieces.map((p) => p.mesh);
   const kick = (i, strength = 1) => {
     const p = pieces[i]; if (!p) return;
+    window.chxSound?.pop(0.8 + i * 0.06);
     p.vry += (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 5) * strength;
     p.vrx += (Math.random() - 0.5) * 6 * strength;
     p.vz += 5 * strength;
@@ -191,6 +255,7 @@ vec4 diffuseColor = vec4(col, opacity);`)
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     target.copy(pointer);
     pointerInside = e.clientY >= r.top && e.clientY <= r.bottom;
+    pointerMoved = true;
   }
   function onDown(e) {
     onMove(e);
@@ -199,6 +264,12 @@ vec4 diffuseColor = vec4(col, opacity);`)
     if (hit) kick(hit.object.userData.index, 1.8);
   }
   window.addEventListener('pointermove', onMove, { passive: true });
+  if (isMobile && !reducedMotion && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma == null) return;
+      target.set(THREE.MathUtils.clamp(e.gamma / 25, -1, 1), THREE.MathUtils.clamp((e.beta - 45) / 30, -1, 1));
+    }, { passive: true });
+  }
   canvas.addEventListener('pointerdown', onDown);
 
   // ---------- Intro (letters fall into place) ----------
@@ -212,11 +283,12 @@ vec4 diffuseColor = vec4(col, opacity);`)
   let introPlaying = false;
 
   // ---------- State driven from scroll ----------
-  const state = { dip: 0, flood: -0.2, lift: 0 };
+  const state = { dip: 0, flood: -0.2, lift: 0, text: 0, scatter: 0 };
 
   // ---------- Render loop ----------
   const clock = new THREE.Clock();
   const dir = new THREE.Vector3();
+  const mouseW = new THREE.Vector3(), mouseL = new THREE.Vector3();
   const tmp = new THREE.Object3D();
   let running = false, raf = 0;
   function frame() {
@@ -227,13 +299,27 @@ vec4 diffuseColor = vec4(col, opacity);`)
 
     // pointer smoothing + tilt
     smooth.lerp(target, 1 - Math.pow(0.0015, dt));
+    // where the cursor is, in the logo's own space (for the chocolate swell) and in the world (for the glint)
+    {
+      ray.setFromCamera(smooth, camera);
+      const tz = (0 - camera.position.z) / ray.ray.direction.z;
+      mouseW.copy(ray.ray.origin).addScaledVector(ray.ray.direction, tz);
+      glint.position.set(mouseW.x, mouseW.y, 5);
+      glint.intensity += (((pointerInside || isMobile) && state.flood < 0.4 ? 13 : 0) - glint.intensity) * 0.08;
+      mouseL.copy(mouseW); logo.worldToLocal(mouseL);
+      const near = Math.max(0, 1 - Math.max(0, Math.abs(mouseL.y) - data.height * 0.55) / 1.2);
+      U.uMouse.value.set(mouseL.x, mouseL.y);
+      U.uMouseAmp.value += (((pointerInside && !isMobile) ? near : 0) * (1 - state.dip) - U.uMouseAmp.value) * 0.06;
+    }
     logo.rotation.y = smooth.x * 0.32 + Math.sin(U.uTime.value * 0.35) * 0.05;
     logo.rotation.x = -smooth.y * 0.18 + state.lift * 0.35;
     const s = 1 + state.lift * 0.12;
     logo.scale.setScalar(s);
 
     // hover kicks
-    if (!isMobile && pointerInside && state.flood < 0.3) {
+    // only test what's under the mouse when it has actually moved (raycasting is the costly bit)
+    if (!isMobile && pointerInside && pointerMoved && state.flood < 0.3) {
+      pointerMoved = false;
       ray.setFromCamera(pointer, camera);
       const hit = ray.intersectObjects(meshes, false)[0];
       const idx = hit ? hit.object.userData.index : -1;
@@ -293,9 +379,34 @@ vec4 diffuseColor = vec4(col, opacity);`)
     U.uDip.value = state.dip;
     floodMat.uniforms.uLevel.value = state.flood;
 
+    // tagline crumbs
+    const showText = state.text > 0.001 && state.scatter < 0.999;
+    if (showText) {
+      const tm = U.uTime.value;
+      for (let i = 0; i < TN; i++) {
+        const c = T[i];
+        // each crumb arrives a little after the one to its left, like a wave
+        const a = easeOutCubic(Math.min(1, Math.max(0, state.text * 1.6 - c.d * 0.6)));
+        const b = Math.min(1, Math.max(0, state.scatter * 1.5 - (1 - c.d) * 0.5));
+        const bb = b * b;
+        const wob = (1 - a) * 0.6 + 0.04;
+        let x = c.sx + (c.tx - c.sx) * a, y = c.sy + (c.ty - c.sy) * a, z = c.sz * (1 - a);
+        x += (c.ex - c.tx) * bb; y += (c.ey - c.ty) * bb; z += c.ez * bb;
+        x += Math.sin(tm * 1.3 + c.d * 20) * 0.02 * wob; y += Math.cos(tm * 1.1 + c.d * 17) * 0.02 * wob;
+        tmp.position.set(x, y, z);
+        tmp.rotation.set(c.rx + tm * c.w * (1 - a * 0.85), c.ry + tm * c.w * 0.7 * (1 - a * 0.85), 0);
+        const sc = c.s * (0.3 + 0.7 * a) * (1 - bb * 0.6);
+        tmp.scale.set(sc, sc * 0.8, sc);
+        tmp.updateMatrix();
+        tCrumbs.setMatrixAt(i, tmp.matrix);
+      }
+      tCrumbs.instanceMatrix.needsUpdate = true;
+    }
+
     renderer.clear();
-    renderer.render(scene, camera);
+    if (state.flood < 1.05) renderer.render(scene, camera);
     if (state.flood > -0.15) renderer.render(floodScene, floodCam);
+    if (showText) { renderer.clearDepth(); renderer.render(textScene, camera); }
   }
 
   function start() { if (running) return; running = true; clock.getDelta(); frame(); }
@@ -307,6 +418,8 @@ vec4 diffuseColor = vec4(col, opacity);`)
   // first frame so something is on screen even before the intro starts
   renderer.compile(scene, camera);
   renderer.render(scene, camera);
+
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutTagline());
 
   return {
     state,

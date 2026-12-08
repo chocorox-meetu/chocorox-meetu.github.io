@@ -1,5 +1,7 @@
 // Chocorox: page behaviour (DOM manipulation + event listeners) and motion.
-import { PHOTOS, LABELS, GALLERY } from './photos.js';
+import { PHOTOS, REVIEWS } from './data.js';
+import sound from './sound.js';
+import { createSeams } from './seams.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,13 +12,15 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const isMobile = window.matchMedia('(max-width: 760px)').matches || !finePointer;
 const WA_NUMBER = '919987749235';
-const img = (f, small) => `assets/img/${f}${small ? '-s' : ''}.webp`;
+const img = (f) => `assets/img/cakes/${f}.webp`;
+const CAT_LABEL = { theme: 'A theme birthday cake', classic: 'A flavour cake', chocolate: 'A chocolate cake', floral: 'An anniversary cake', tea: 'A tea-time cake', cookies: 'Cookies', brownies: 'Brownies', cupcakes: 'Cupcakes', granola: 'Granola', hampers: 'A gift hamper' };
 
 document.documentElement.classList.remove('no-js');
 const gsap = window.gsap;
 const ScrollTrigger = window.ScrollTrigger;
 const hasGsap = !!(gsap && ScrollTrigger);
-if (hasGsap) gsap.registerPlugin(ScrollTrigger);
+if (hasGsap) { gsap.registerPlugin(ScrollTrigger); ScrollTrigger.config({ ignoreMobileResize: true }); }
+if ('scrollRestoration' in history && location.hash.length > 1) history.scrollRestoration = 'manual';
 
 function webglOK() {
   try { const c = document.createElement('canvas'); return !!(window.WebGL2RenderingContext && c.getContext('webgl2')); } catch { return false; }
@@ -38,6 +42,25 @@ function scrollToTarget(target, opts = {}) {
   if (lenis) lenis.scrollTo(el, { offset: opts.offset ?? 0, duration: opts.duration ?? 1.4, immediate: !!opts.immediate });
   else el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
 }
+// jumping between chapters: a chocolate curtain drops, the page moves underneath, the curtain lifts
+const curtain = $('#curtain');
+let jumping = false;
+function jumpTo(target, offset = -10) {
+  const toTop = target === 'top';
+  const go = (immediate) => {
+    if (toTop) { if (lenis) lenis.scrollTo(0, { immediate, force: true, duration: 1.4 }); else window.scrollTo({ top: 0, behavior: immediate || reduced ? 'auto' : 'smooth' }); }
+    else scrollToTarget(target, { offset, immediate });
+  };
+  const dist = toTop ? window.scrollY : Math.abs(target.getBoundingClientRect().top);
+  if (reduced || !hasGsap || jumping || dist < innerHeight * 1.6) { go(reduced); return; }
+  jumping = true;
+  sound.whoosh(0.9);
+  gsap.timeline({ onComplete: () => { jumping = false; } })
+    .set(curtain, { clipPath: 'inset(100% 0% 0% 0%)' })
+    .to(curtain, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.55, ease: 'power3.in' })
+    .add(() => { go(true); ScrollTrigger.update(); })
+    .to(curtain, { clipPath: 'inset(0% 0% 100% 0%)', duration: 0.75, ease: 'power3.out', delay: 0.12 });
+}
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
   if (!a || a.closest('dialog')) return;
@@ -47,8 +70,7 @@ document.addEventListener('click', (e) => {
   if (!el) return;
   e.preventDefault();
   closeMenu(true);
-  // the story section sits under the hero's pinned stage; jump to where the chocolate has filled the screen
-  scrollToTarget(id === '#top' ? document.body : el, { offset: id === '#top' ? 0 : -10 });
+  jumpTo(id === '#top' ? 'top' : el);
   history.replaceState(null, '', id === '#top' ? location.pathname : id);
 });
 
@@ -82,6 +104,7 @@ const heroReady = (async () => {
   } catch (err) {
     console.warn('3D hero unavailable, showing the flat logo instead.', err);
     document.documentElement.classList.add('no-webgl');
+    if (hasGsap) gsap.fromTo('.hero__flood', { yPercent: 101, y: 0 }, { yPercent: 0, y: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: '12% top', end: '36% top', scrub: true } });
     progress(85);
   }
 })();
@@ -98,6 +121,9 @@ function reveal() {
     document.body.classList.remove('is-loading');
     lenis?.start();
     ScrollTrigger?.refresh();
+    // arrived on a link to a section (e.g. /#order): go there now that the page is ready
+    const target = location.hash.length > 1 && document.querySelector(location.hash);
+    if (target && location.hash !== '#top') scrollToTarget(target, { offset: -10, immediate: true });
   };
   hero?.start();
   if (reduced || !hasGsap) { hero?.playIntro(); done(); return; }
@@ -114,50 +140,118 @@ function reveal() {
 }
 lenis?.stop();
 
-/* ------------------------------------------------------------------ hero scroll: the dip */
-let heroActive = true, galleryActive = false;
+/* ------------------------------------------------------------------ hero scroll: dip → flood → crumbs spell the tagline */
+let heroActive = true, journeyActive = false;
 if (hasGsap) {
   const heroEl = $('.hero');
+  const crumbline = $('.hero__crumbline');
+  const tagFallback = $('.hero__tagline-fallback');
+  const cue = { f: 0, t: 0, s: 0 };
   ScrollTrigger.create({
     trigger: heroEl, start: 'top top', end: 'bottom bottom', scrub: true,
     onUpdate(self) {
       const p = self.progress;
       if (hero) {
-        hero.state.dip = map(p, 0.04, 0.46);
-        hero.state.lift = map(p, 0.0, 0.6);
-        hero.state.flood = -0.2 + map(p, 0.38, 0.8) * 1.45;
+        hero.state.dip = map(p, 0.03, 0.26);
+        hero.state.lift = map(p, 0.0, 0.35);
+        hero.state.flood = -0.2 + map(p, 0.2, 0.42) * 1.45;
+        hero.state.text = map(p, 0.37, 0.6);
+        hero.state.scatter = map(p, 0.8, 0.96);
       }
+      // sound cues as the story plays
+      const f = map(p, 0.2, 0.42), tx = map(p, 0.37, 0.6), sc = map(p, 0.8, 0.96);
+      if (f > 0.08 && cue.f <= 0.08) sound.whoosh(1.2);
+      if (tx > 0.04 && cue.t <= 0.04) sound.crunch(0.7);
+      if (sc > 0.03 && cue.s <= 0.03) sound.crunch(1);
+      cue.f = f; cue.t = tx; cue.s = sc;
+      const cap = map(p, 0.55, 0.62) * (1 - map(p, 0.76, 0.82));
+      crumbline.style.opacity = cap.toFixed(3);
+      if (!canGL || !hero) tagFallback.style.opacity = (map(p, 0.37, 0.5) * (1 - map(p, 0.8, 0.92))).toFixed(3);
     },
   });
   ScrollTrigger.create({
     trigger: heroEl, start: 'top bottom', end: 'bottom top',
     onToggle: (self) => { heroActive = self.isActive; if (!hero) return; self.isActive ? hero.start() : hero.stop(); },
   });
-  ScrollTrigger.create({
-    trigger: heroEl, start: 'top top', end: 'bottom bottom',
-    toggleClass: { targets: '#nav', className: 'in-hero' },
-  });
+  ScrollTrigger.create({ trigger: heroEl, start: 'top top', end: '30% top', toggleClass: { targets: '#nav', className: 'in-hero' } });
   $('#nav').classList.add('in-hero');
-  {
-    gsap.timeline({ scrollTrigger: { trigger: heroEl, start: 'top top', end: '18% top', scrub: true } })
-      .to('.hero__meta, .hero__scroll', { y: -40, opacity: 0, stagger: 0.05, ease: 'none' }, 0)
-      .to('.hero__stripes', { yPercent: -30, rotate: -6, ease: 'none' }, 0);
-    // without WebGL, still pour the chocolate: tint the hero as it scrolls out
-    if (!canGL) gsap.to('.hero__sticky', { backgroundColor: '#33202a', ease: 'none', scrollTrigger: { trigger: heroEl, start: '40% top', end: 'bottom bottom', scrub: true } });
-  }
+  gsap.timeline({ scrollTrigger: { trigger: heroEl, start: 'top top', end: '10% top', scrub: true } })
+    .to('.hero__meta, .hero__scroll', { y: -40, opacity: 0, stagger: 0.05, ease: 'none' }, 0)
+    .to('.hero__stripes', { yPercent: -30, rotate: -6, ease: 'none' }, 0);
+  // without WebGL, still pour the chocolate: tint the hero as it scrolls
+  if (!canGL) gsap.fromTo('.hero__flood', { yPercent: 101, y: 0 }, { yPercent: 0, y: 0, ease: 'none', scrollTrigger: { trigger: heroEl, start: '12% top', end: '36% top', scrub: true } });
 }
 
-/* ------------------------------------------------------------------ dipped headings */
+/* ------------------------------------------------------------------ dipped headings: each line rises out of its own mask, then dips */
+const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function splitDip(el) {
+  const text = el.dataset.text;
+  el.innerHTML = text.split(' ').map((w) => `<span class="dw">${esc(w)}</span>`).join(' ');
+  const lines = []; let lastTop = null;
+  $$('.dw', el).forEach((sp) => { const t = sp.offsetTop; if (lastTop === null || Math.abs(t - lastTop) > 4) { lines.push([]); lastTop = t; } lines[lines.length - 1].push(sp.textContent); });
+  el.innerHTML = lines.map((l) => `<span class="ln"><span class="dip__in">${l.map(esc).join(' ')}</span></span>`).join(' ');
+}
+const RISE_FROM = { yPercent: 105, rotate: 2.5, clipPath: 'inset(-25% -10% 105% -10%)' };
+const RISE_TO = { yPercent: 0, rotate: 0, clipPath: 'inset(-25% -10% -25% -10%)' };
 $$('[data-dip]').forEach((el) => {
-  const inner = document.createElement('span');
-  inner.className = 'dip__in';
-  while (el.firstChild) inner.appendChild(el.firstChild);
-  el.appendChild(inner);
-  if (hasGsap) {
-    el.classList.add('is-dry');
-    ScrollTrigger.create({ trigger: el, start: 'top 82%', once: true, onEnter: () => el.classList.remove('is-dry') });
-  }
+  el.dataset.text = el.textContent.trim().replace(/\s+/g, ' ');
+  el.setAttribute('aria-label', el.dataset.text);
+  splitDip(el);
+  if (!hasGsap) return;
+  el.classList.add('is-dry');
+  if (!reduced) el.classList.add('is-waiting');
+  let w = el.clientWidth;
+  new ResizeObserver(() => { if (Math.abs(el.clientWidth - w) > 2) { w = el.clientWidth; splitDip(el); } }).observe(el);
+  ScrollTrigger.create({
+    trigger: el, start: 'top 85%', once: true,
+    onEnter: () => {
+      if (!reduced) {
+        el.classList.remove('is-waiting');
+        gsap.fromTo($$('.ln', el), RISE_FROM, { ...RISE_TO, duration: 1.15, ease: 'expo.out', stagger: 0.09, clearProps: 'transform,clipPath' });
+      }
+      setTimeout(() => el.classList.remove('is-dry'), reduced ? 0 : 380);
+    },
+  });
 });
+
+/* ------------------------------------------------------------------ paragraphs: words slide up line by line */
+function revealWords(el) {
+  const made = [];
+  const walk = (node) => {
+    [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3 && n.textContent.trim()) {
+        const frag = document.createDocumentFragment(); const parts = [];
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { const t = document.createTextNode(part); frag.appendChild(t); parts.push(t); return; }
+          const m = document.createElement('span'); m.className = 'wm';
+          const i = document.createElement('span'); i.className = 'wi'; i.textContent = part;
+          m.appendChild(i); frag.appendChild(m); parts.push(m);
+        });
+        made.push({ orig: n, parts });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && !n.matches('svg, img, br')) walk(n);
+    });
+  };
+  walk(el);
+  return () => made.forEach(({ orig, parts }) => { parts[0].before(orig); parts.forEach((p) => p.remove()); });
+}
+if (hasGsap && !reduced) {
+  $$('.journey__intro > p, .journey__outro > p, .meetu__text > p, .meetu__quote p, .reviews__title, .studio__head p, .order__intro > p, .care__head p').forEach((el) => {
+    const restore = revealWords(el);
+    const words = $$('.wi', el);
+    gsap.set(words, { yPercent: 110 });
+    ScrollTrigger.create({
+      trigger: el, start: 'top 88%', once: true,
+      onEnter: () => {
+        // group words by line so each line moves together
+        let lastTop = null, line = -1;
+        const delays = words.map((w) => { const t = w.parentElement.offsetTop; if (lastTop === null || Math.abs(t - lastTop) > 4) { line++; lastTop = t; } return line; });
+        gsap.to(words, { yPercent: 0, duration: 1, ease: 'expo.out', delay: (i) => delays[i] * 0.07, onComplete: restore });
+      },
+    });
+  });
+}
 
 /* ------------------------------------------------------------------ story: words light up as you read */
 const statement = $('[data-scrub-words]');
@@ -183,205 +277,242 @@ $$('[data-count]').forEach((el) => {
   });
 });
 
-/* ------------------------------------------------------------------ bakes: list, hover photo, drawer */
-const bakes = $$('.bake');
-const float = $('.bakes__float');
-const floatInner = $('.bakes__float-inner');
-const floatImgs = {};
-bakes.forEach((li) => {
-  const cat = li.dataset.cat;
-  const first = PHOTOS[cat]?.[0];
-  if (!first) return;
-  // phones: a small photo in each row instead of the floating one
-  const t = document.createElement('img');
-  t.className = 'bake__thumb'; t.alt = ''; t.loading = 'lazy'; t.src = img(first.f, true);
-  li.querySelector('.bake__row').appendChild(t);
-  if (finePointer && float) {
-    const im = new Image(); im.alt = ''; im.decoding = 'async'; im.src = img(first.f, true);
-    floatInner.appendChild(im); floatImgs[cat] = im;
-  }
-});
-if (finePointer && float && hasGsap && !reduced) {
-  const pos = { x: innerWidth / 2, y: innerHeight / 2 }, cur = { x: pos.x, y: pos.y };
-  let visible = false, rot = 0;
-  window.addEventListener('pointermove', (e) => { pos.x = e.clientX; pos.y = e.clientY; }, { passive: true });
-  gsap.ticker.add(() => {
-    const dx = pos.x - cur.x;
-    cur.x += dx * 0.14; cur.y += (pos.y - cur.y) * 0.14;
-    rot += (gsap.utils.clamp(-14, 14, dx * 0.12) - rot) * 0.12;
-    float.style.transform = `translate3d(${cur.x + 28}px, ${cur.y - float.offsetHeight / 2}px, 0) rotate(${rot}deg)`;
-  });
-  const list = $('#bakes-list');
-  bakes.forEach((li) => {
-    li.querySelector('.bake__row').addEventListener('pointerenter', () => {
-      Object.entries(floatImgs).forEach(([k, im]) => im.classList.toggle('is-on', k === li.dataset.cat));
-      if (!visible) { visible = true; gsap.to(float, { opacity: 1, scale: 1, duration: 0.5, ease: 'power3.out', overwrite: true }); }
-    });
-  });
-  list.addEventListener('pointerleave', () => { visible = false; gsap.to(float, { opacity: 0, scale: 0.85, duration: 0.4, ease: 'power2.out', overwrite: true }); });
-}
-
+/* ------------------------------------------------------------------ the cake journey */
+const CATS = $$('.stop').map((li) => ({
+  li, cat: li.dataset.cat, order: li.dataset.order,
+  name: $('.stop__name', li).textContent, meta: $('.stop__meta', li).textContent,
+  photos: (PHOTOS[li.dataset.cat] || []).map((p) => ({ ...p, url: img(p.f) })),
+}));
 const drawer = $('#drawer');
-const ITEM_FOR = { theme: 'Theme / birthday cake', classic: 'Flavour cake', chocolate: 'Chocolate cake', floral: 'Anniversary / wedding cake', tea: 'Tea-time cakes', cookies: 'Cookies / nankhatai', brownies: 'Brownies', cupcakes: 'Cupcakes / cake pops / bouquet', granola: 'Granola / granola bars', hampers: 'Hamper / gifting' };
 let drawerCat = null, lastFocus = null;
+const cursorEl = document.querySelector('.cursor');
 function openDialog(d) {
   lastFocus = document.activeElement;
   d.showModal();
+  // dialogs live in the browser's top layer, above everything else: take the cursor in with them
+  if (cursorEl) d.appendChild(cursorEl);
   lenis?.stop();
   document.documentElement.style.overflow = 'hidden';
 }
-function closeDialog(d) {
-  if (!d.open) return;
-  d.close();
-}
+function closeDialog(d) { if (d.open) d.close(); }
 $$('dialog').forEach((d) => {
-  d.addEventListener('close', () => { lenis?.start(); document.documentElement.style.overflow = ''; lastFocus?.focus?.({ preventScroll: true }); });
+  d.addEventListener('close', () => { if (cursorEl && cursorEl.parentElement === d) document.body.insertBefore(cursorEl, document.body.firstChild); lenis?.start(); document.documentElement.style.overflow = ''; lastFocus?.focus?.({ preventScroll: true }); });
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) closeDialog(d); });
 });
-bakes.forEach((li) => {
-  li.querySelector('.bake__row').addEventListener('click', () => {
-    const cat = li.dataset.cat; drawerCat = cat;
-    $('#drawer-title').textContent = li.querySelector('.bake__name').textContent;
-    $('#drawer-text').innerHTML = li.querySelector('.bake__detail').innerHTML;
-    const media = $('#drawer-media');
-    media.innerHTML = '';
-    (PHOTOS[cat] || []).slice(0, 5).forEach((p, i) => {
-      const im = new Image();
-      im.src = img(p.f, i > 0); im.alt = `${LABELS[cat] || 'A bake'} by Chocorox`; im.width = p.w; im.height = p.h;
-      im.decoding = 'async';
-      media.appendChild(im);
-    });
-    openDialog(drawer);
-    $('.drawer__panel', drawer).scrollTop = 0;
+function openStop(k, first = 0) {
+  const c = CATS[k]; if (!c) return;
+  drawerCat = c;
+  $('#drawer-title').textContent = c.name;
+  $('#drawer-text').innerHTML = $('.stop__detail', c.li).innerHTML;
+  const media = $('#drawer-media');
+  media.innerHTML = '';
+  const list = [...c.photos.slice(first), ...c.photos.slice(0, first)];
+  list.forEach((p) => {
+    const im = new Image();
+    im.src = p.url; im.alt = `${CAT_LABEL[c.cat] || 'A bake'} by Chocorox`; im.width = p.w; im.height = p.h; im.decoding = 'async';
+    media.appendChild(im);
   });
+  openDialog(drawer);
+  sound.whoosh(0.5);
+  $('.drawer__panel', drawer).scrollTop = 0;
+}
+CATS.forEach((c, k) => {
+  $('.stop__btn', c.li).addEventListener('click', () => openStop(k));
+  // plain photo strip, used when there's no 3D
+  const strip = document.createElement('div');
+  strip.className = 'stop__strip';
+  strip.innerHTML = c.photos.map((p, j) => `<img src="${p.url}" alt="${CAT_LABEL[c.cat]} by Chocorox" loading="lazy" width="${p.w}" height="${p.h}" data-k="${k}" data-j="${j}">`).join('');
+  strip.addEventListener('click', (e) => { const im = e.target.closest('img'); if (im) openStop(+im.dataset.k, +im.dataset.j); });
+  c.li.appendChild(strip);
 });
 $('#drawer-ask').addEventListener('click', (e) => {
   e.preventDefault();
   closeDialog(drawer);
   const sel = $('#f-item');
-  if (drawerCat && ITEM_FOR[drawerCat]) { sel.value = ITEM_FOR[drawerCat]; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  if (drawerCat) { sel.value = drawerCat.order; sel.dispatchEvent(new Event('change', { bubbles: true })); }
   setTimeout(() => {
-    scrollToTarget('#order', { offset: -20 });
-    setTimeout(() => $('#f-name').focus({ preventScroll: true }), lenis ? 1300 : 400);
-  }, 60);
+    jumpTo($('#order'), -20);
+    setTimeout(() => $('#f-name').focus({ preventScroll: true }), 1500);
+  }, 80);
 });
 
-/* ------------------------------------------------------------------ meetu */
-if (hasGsap && !reduced) {
-  gsap.fromTo('.meetu__mask', { clipPath: 'circle(8% at 50% 50%)' }, {
-    clipPath: 'circle(50% at 50% 50%)', ease: 'none',
-    scrollTrigger: { trigger: '.meetu', start: 'top 85%', end: 'top 25%', scrub: true },
-  });
-  gsap.fromTo('.meetu__mask img', { scale: 1.35, yPercent: -6 }, { scale: 1, yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.meetu', start: 'top bottom', end: 'bottom top', scrub: true } });
-  gsap.from('.meetu__photo figcaption', { x: -30, opacity: 0, duration: 0.8, ease: 'power3.out', scrollTrigger: { trigger: '.meetu__photo', start: 'top 60%', once: true } });
+let journey = null;
+const jNum = $('#j-num'), jTitle = $('#j-title'), jMeta = $('#j-meta'), jBar = $('#j-bar');
+let jIdx = -1;
+function setHud(k) {
+  if (k === jIdx) return;
+  if (jIdx >= 0) sound.pop(1.5 + k * 0.04);
+  jIdx = k;
+  const c = CATS[k];
+  const swap = () => { jNum.textContent = String(k + 1).padStart(2, '0'); jTitle.textContent = c.name; jMeta.textContent = c.meta; };
+  if (hasGsap && !reduced) {
+    gsap.timeline()
+      .to([jTitle, jMeta], { yPercent: -40, opacity: 0, duration: 0.22, ease: 'power2.in' })
+      .add(swap)
+      .fromTo([jTitle, jMeta], { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: 0.05 });
+  } else swap();
 }
-
-/* ------------------------------------------------------------------ gallery */
-const lightbox = $('#lightbox');
-const galleryPhotos = GALLERY.map((f) => {
-  const cat = f.split('-')[0];
-  const p = (PHOTOS[cat] || []).find((x) => x.f === f);
-  return { f, cat, w: p?.w || 1000, h: p?.h || 1250, small: img(f, true), large: img(f, false) };
-});
-function openPhoto(i) {
-  const p = galleryPhotos[i]; if (!p) return;
-  const li = $('#lightbox-img');
-  li.src = p.large; li.alt = `${LABELS[p.cat] || 'A bake'} by Chocorox`;
-  openDialog(lightbox);
-}
-// always build the plain list (used without WebGL, and readable by screen readers)
-$('#gallery-list').innerHTML = galleryPhotos.map((p, i) => `<li><button type="button" data-photo="${i}" aria-label="Open photo ${i + 1}" style="all:unset;cursor:pointer;display:block"><img src="${p.small}" alt="${LABELS[p.cat] || 'A bake'} by Chocorox" loading="lazy" width="560" height="700"></button></li>`).join('');
-$('#gallery-list').addEventListener('click', (e) => { const b = e.target.closest('[data-photo]'); if (b) openPhoto(+b.dataset.photo); });
-let gallery = null;
 if (canGL) {
-  import('./gallery.js').then(({ createGallery }) => {
+  import('./journey.js').then(({ createJourney }) => {
     try {
-      gallery = createGallery({ canvas: $('#gallery-gl'), stage: $('.gallery__stage'), photos: galleryPhotos, onOpen: openPhoto, isMobile, reducedMotion: reduced });
+      const canvas = $('#journey-gl');
+      journey = createJourney({
+        canvas, stage: $('.journey__stage'), stops: CATS, isMobile, reducedMotion: reduced,
+        onHover: (on) => { canvas.dataset.hover = on ? '1' : ''; canvas.style.cursor = on ? 'pointer' : ''; },
+        onOpen: (k, j) => openStop(k, j),
+      });
       if (hasGsap) {
-        ScrollTrigger.create({ trigger: '.gallery', start: 'top bottom', end: 'bottom top', onToggle: (s) => { galleryActive = s.isActive; s.isActive ? gallery.start() : gallery.stop(); } });
-        if (ScrollTrigger.isInViewport($('.gallery'))) { galleryActive = true; gallery.start(); }
-      } else gallery.start();
-      lenis?.on('scroll', ({ velocity }) => gallery?.addScroll(velocity));
+        ScrollTrigger.create({
+          trigger: '.journey__track', start: 'top top', end: 'bottom bottom', scrub: true,
+          onUpdate: (self) => {
+            journey.state.progress = self.progress;
+            jBar.style.transform = `scaleX(${self.progress.toFixed(4)})`;
+            setHud(Math.min(CATS.length - 1, Math.round(self.progress * (CATS.length - 1))));
+          },
+        });
+        ScrollTrigger.create({ trigger: '.journey__track', start: 'top bottom', end: 'bottom top', onToggle: (s) => { journeyActive = s.isActive; s.isActive ? journey.start() : journey.stop(); } });
+        if (ScrollTrigger.isInViewport($('.journey__track'))) { journeyActive = true; journey.start(); }
+        ScrollTrigger.refresh();
+      } else journey.start();
+      setHud(0);
+      document.documentElement.classList.add('has-journey');
+      $('#j-open').addEventListener('click', () => openStop(Math.max(0, jIdx)));
     } catch (err) {
-      console.warn('3D gallery unavailable', err);
+      console.warn('3D journey unavailable', err);
       document.documentElement.classList.add('no-webgl');
+      ScrollTrigger?.refresh();
     }
+  }).catch((err) => {
+    console.warn('3D journey unavailable', err);
+    document.documentElement.classList.add('no-webgl');
+    ScrollTrigger?.refresh();
   });
 }
 
-/* ------------------------------------------------------------------ reviews: a deck you can flick */
-const deck = $('#deck');
-const cards = $$('.card-review', deck);
-let order = cards.map((_, i) => i);
-const deckIndex = $('#deck-index');
-$('#deck-total').textContent = String(cards.length);
-function layoutDeck(animate = true) {
-  order.forEach((ci, depth) => {
-    const c = cards[ci];
-    const v = Math.min(depth, 3);
-    const props = { x: 0, y: v * 14, rotate: depth === 0 ? 0 : (ci % 2 ? 1 : -1) * (2 + v * 1.4), scale: 1 - v * 0.04, zIndex: cards.length - depth, opacity: depth > 3 ? 0 : 1 };
-    c.setAttribute('aria-hidden', depth === 0 ? 'false' : 'true');
-    if (hasGsap) gsap.to(c, { ...props, duration: animate && !reduced ? 0.6 : 0, ease: 'power3.out' });
-    else Object.assign(c.style, { zIndex: props.zIndex, transform: `translateY(${props.y}px) rotate(${props.rotate}deg) scale(${props.scale})`, opacity: props.opacity });
-  });
-  deckIndex.textContent = String(order[0] + 1);
+/* ------------------------------------------------------------------ meetu: the chocolate melts off the portrait */
+if (hasGsap) {
+  gsap.fromTo('.meetu__melt', { yPercent: -34, y: 0 }, { yPercent: 78, y: 0, ease: 'none', scrollTrigger: { trigger: '.meetu__frame', start: 'top 85%', end: 'center 52%', scrub: true } });
+  gsap.fromTo('.meetu__frame img', { scale: 1.18 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.meetu', start: 'top bottom', end: 'bottom top', scrub: true } });
+  gsap.fromTo('.meetu__frame', { clipPath: 'inset(14% 10% 14% 10% round 28px)' }, { clipPath: 'inset(0% 0% 0% 0% round 28px)', ease: 'none', scrollTrigger: { trigger: '.meetu__frame', start: 'top 95%', end: 'center 55%', scrub: true } });
+  gsap.fromTo('.meetu__marquee', { xPercent: 4 }, { xPercent: -38, ease: 'none', scrollTrigger: { trigger: '.meetu', start: 'top bottom', end: 'bottom top', scrub: true } });
 }
-function deckNext(dir = 1) {
-  const top = cards[order[0]];
-  const finish = () => { order.push(order.shift()); layoutDeck(); };
-  if (hasGsap && !reduced) gsap.to(top, { x: dir * 520, rotate: dir * 18, opacity: 0, duration: 0.45, ease: 'power2.in', onComplete: () => { gsap.set(top, { x: 0, opacity: 1 }); finish(); } });
-  else finish();
-}
-function deckPrev() { order.unshift(order.pop()); layoutDeck(); }
-deck.classList.add('is-ready');
-layoutDeck(false);
-deck.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-deck]');
-  if (!b) return;
-  b.dataset.deck === 'next' ? deckNext(1) : deckPrev();
+
+/* ------------------------------------------------------------------ reviews: rivers you can drag */
+const river = $('#river');
+const rowsN = isMobile ? 2 : 3;
+const rowData = Array.from({ length: rowsN }, () => []);
+REVIEWS.forEach((r, i) => rowData[i % rowsN].push(r));
+const card = (r) => {
+  const cls = r.t.length < 48 ? ' rv--short' : r.t.length > 130 ? ' rv--wide' : '';
+  return `<li class="rv${cls}"><blockquote><p>${r.t}</p><cite>${r.n} <small>on Google</small></cite></blockquote></li>`;
+};
+const rows = rowData.map((list, i) => {
+  const ul = document.createElement('ul');
+  ul.className = 'river__row';
+  ul.innerHTML = list.map(card).join('') + list.map(card).join('').replaceAll('<li class="rv', '<li aria-hidden="true" class="rv');
+  river.appendChild(ul);
+  return { el: ul, x: -i * 140, dir: i % 2 ? 1 : -1, hover: false, w: 0 };
 });
-// drag / flick the top card
-let drag = null;
-cards.forEach((c) => {
-  c.addEventListener('pointerdown', (e) => {
-    if (c !== cards[order[0]]) return;
-    drag = { c, x0: e.clientX, y0: e.clientY, dx: 0, t: performance.now() };
-    c.setPointerCapture(e.pointerId);
-  });
-  c.addEventListener('pointermove', (e) => {
-    if (!drag || drag.c !== c) return;
-    drag.dx = e.clientX - drag.x0;
-    if (hasGsap) gsap.set(c, { x: drag.dx, rotate: drag.dx * 0.05 });
-  });
-  const up = () => {
-    if (!drag || drag.c !== c) return;
-    const v = Math.abs(drag.dx) / Math.max(performance.now() - drag.t, 1);
-    if (Math.abs(drag.dx) > 110 || (v > 0.6 && Math.abs(drag.dx) > 30)) deckNext(Math.sign(drag.dx) || 1);
-    else if (hasGsap) gsap.to(c, { x: 0, rotate: 0, duration: 0.5, ease: 'elastic.out(1, 0.6)' });
-    drag = null;
-  };
-  c.addEventListener('pointerup', up);
-  c.addEventListener('pointercancel', up);
+const measure = () => rows.forEach((r) => { r.w = r.el.scrollWidth / 2; });
+measure(); window.addEventListener('resize', measure);
+document.fonts?.ready.then(measure);
+rows.forEach((r) => { r.el.addEventListener('pointerenter', () => { r.hover = true; }); r.el.addEventListener('pointerleave', () => { r.hover = false; }); });
+let rvVel = 0, rvDrag = null, riverOn = false;
+lenis?.on('scroll', ({ velocity }) => { rvVel = velocity; });
+river.addEventListener('pointerdown', (e) => { rvDrag = { x: e.clientX, moved: 0 }; river.setPointerCapture(e.pointerId); river.classList.add('is-dragging'); });
+river.addEventListener('pointermove', (e) => {
+  if (!rvDrag) return;
+  const dx = e.clientX - rvDrag.x; rvDrag.x = e.clientX; rvDrag.moved += Math.abs(dx);
+  rows.forEach((r) => { r.x += dx; });
 });
-deck.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') deckNext(1); if (e.key === 'ArrowLeft') deckPrev(); });
-if (hasGsap && !reduced) {
+const endDrag = () => { rvDrag = null; river.classList.remove('is-dragging'); };
+river.addEventListener('pointerup', endDrag); river.addEventListener('pointercancel', endDrag);
+if (hasGsap) {
+  ScrollTrigger.create({ trigger: river, start: 'top bottom', end: 'bottom top', onToggle: (s) => { riverOn = s.isActive; } });
+  gsap.ticker.add((time, dtMs) => {
+    if (!riverOn) return;
+    const dt = Math.min(dtMs / 1000, 0.05);
+    rows.forEach((r) => {
+      const base = reduced ? 0 : 38;
+      const speed = r.hover || rvDrag ? 0 : (base + Math.abs(rvVel) * 18) * r.dir;
+      r.x += speed * dt;
+      if (r.w) { r.x = ((r.x % r.w) + r.w) % r.w - r.w; }
+      r.el.style.transform = `translate3d(${r.x.toFixed(1)}px,0,0)`;
+    });
+    rvVel *= 0.9;
+  });
   gsap.from('.reviews__stars i', { scale: 0, rotate: -90, stagger: 0.09, duration: 0.7, ease: 'back.out(2.2)', scrollTrigger: { trigger: '.reviews__stars', start: 'top 85%', once: true } });
-  gsap.from('.deck__cards', { y: 80, rotate: 6, opacity: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: deck, start: 'top 80%', once: true } });
 }
 
-/* ------------------------------------------------------------------ how: ring icons draw in */
-if (hasGsap && !reduced) {
-  $$('.step__icon path').forEach((p) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; });
-  ScrollTrigger.batch('.step', {
-    start: 'top 85%', once: true,
-    onEnter: (els) => {
-      gsap.from(els, { y: 60, opacity: 0, stagger: 0.12, duration: 0.9, ease: 'power3.out' });
-      els.forEach((el, i) => gsap.to($('path', el), { strokeDashoffset: 0, duration: 1.2, delay: 0.2 + i * 0.12, ease: 'power2.inOut' }));
+/* ------------------------------------------------------------------ how ordering works: the smiley draws itself */
+const arcs = [0, 1, 2].map((i) => $(`#arc${i}`));
+const steps = $$('.how__step');
+const done = $('.how__done');
+arcs.forEach((p) => { const L = p.getTotalLength(); p.style.strokeDasharray = `${L} ${L}`; p.style.strokeDashoffset = L; p.dataset.len = L; });
+if (hasGsap) {
+  let wink = false;
+  ScrollTrigger.create({
+    trigger: '.how', start: 'top top', end: 'bottom bottom', scrub: true,
+    onUpdate: (self) => {
+      const p = self.progress;
+      arcs.forEach((a, i) => {
+        const L = +a.dataset.len, d = map(p, 0.05 + i * 0.27, 0.27 + i * 0.27);
+        a.style.strokeDashoffset = (L * (1 - d)).toFixed(1);
+        if (d >= 1 && !(a.dataset.done === '1')) { a.dataset.done = '1'; sound.pop(1 + i * 0.25); }
+        if (d < 1) a.dataset.done = '';
+      });
+      const active = p < 0.32 ? 0 : p < 0.59 ? 1 : 2;
+      steps.forEach((s, i) => s.classList.toggle('is-on', i === active));
+      const fin = p > 0.88;
+      done.classList.toggle('is-on', fin);
+      if (fin && !wink) { sound.chime(); if (reduced) wink = true; }
+      if (fin && !wink && !reduced) { wink = true; gsap.fromTo('.how__smile', { scale: 1 }, { scale: 1.08, yoyo: true, repeat: 1, duration: 0.25, ease: 'power2.out' }); }
+      if (!fin) wink = false;
     },
   });
-  gsap.from('.care__tips li', { y: 24, opacity: 0, stagger: 0.07, duration: 0.7, ease: 'power3.out', scrollTrigger: { trigger: '.care__tips', start: 'top 80%', once: true } });
-  gsap.from('.care__card', { rotate: -2.5, y: 80, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: '.care', start: 'top 85%', once: true } });
+} else {
+  document.documentElement.classList.add('static-how');
+  arcs.forEach((a) => { a.style.strokeDashoffset = 0; });
+  steps.forEach((s) => s.classList.add('is-on'));
+}
+
+/* ------------------------------------------------------------------ care: the card slides out of its sleeve */
+if (hasGsap) {
+  gsap.fromTo('.care__card', { yPercent: 30 }, { yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.care', start: 'top 85%', end: 'top 15%', scrub: true } });
+  gsap.fromTo('.care__sleeve', { yPercent: -25 }, { yPercent: 88, ease: 'none', scrollTrigger: { trigger: '.care', start: 'top 85%', end: 'top 15%', scrub: true } });
+  gsap.from('.care__tips li', { y: 24, opacity: 0, stagger: 0.07, duration: 0.7, ease: 'power3.out', scrollTrigger: { trigger: '.care__tips', start: 'top 75%', once: true } });
+  /* footer: white icing drips down onto the chocolate */
   gsap.from('.footer__card', { yPercent: 18, scale: 0.94, ease: 'none', scrollTrigger: { trigger: '.footer__card', start: 'top bottom', end: 'bottom bottom', scrub: true } });
+}
+
+/* ------------------------------------------------------------------ a burst of crumbs when the order is sent */
+const burstCv = $('#burst');
+function crumbBurst(fromEl) {
+  if (reduced || !burstCv) return;
+  const ctx = burstCv.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  burstCv.width = innerWidth * dpr; burstCv.height = innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = fromEl.getBoundingClientRect();
+  const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+  const cols = ['#cc5a92', '#c9bf45', '#f7eef2', '#d9a86c', '#8a5a36', '#e7c48f'];
+  const parts = Array.from({ length: 110 }, () => {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 260 + Math.random() * 520;
+    return { x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 3 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 12, c: cols[Math.floor(Math.random() * cols.length)], k: Math.random() < 0.5 };
+  });
+  let last = performance.now(), life = 0;
+  const step = (now) => {
+    const dt = Math.min((now - last) / 1000, 0.04); last = now; life += dt;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts.forEach((p) => {
+      p.vy += 900 * dt; p.vx *= 0.99; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = Math.max(0, 1 - life / 1.6); ctx.fillStyle = p.c;
+      if (p.k) { ctx.beginPath(); ctx.arc(0, 0, p.s / 2, 0, Math.PI * 2); ctx.fill(); } else ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66);
+      ctx.restore();
+    });
+    if (life < 1.6) requestAnimationFrame(step); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+  };
+  requestAnimationFrame(step);
 }
 
 /* ------------------------------------------------------------------ order form → WhatsApp */
@@ -466,9 +597,13 @@ form.addEventListener('submit', (e) => {
   const status = $('#form-status');
   if (bad) { bad.focus(); status.textContent = 'A couple of things need filling in first.'; return; }
   const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(buildMessage())}`;
-  const win = window.open(url, '_blank', 'noopener');
+  // note: window.open(..., 'noopener') always returns null, so open normally and cut the link back to us
+  const win = window.open(url, '_blank');
+  if (win) win.opener = null;
+  else location.href = url; // pop-up blocked: open WhatsApp in this tab instead
+  crumbBurst(form.querySelector('button[type=submit]'));
+  sound.crunch(1.2); setTimeout(() => sound.chime(), 180);
   status.innerHTML = `Opening WhatsApp… If nothing happened, <a href="${url}" target="_blank" rel="noopener">tap here to open it</a>.`;
-  if (!win) setTimeout(() => { location.href = url; }, 300);
 });
 syncDelivery();
 renderPreview();
@@ -529,13 +664,13 @@ if (finePointer && hasGsap) {
   };
   window.addEventListener('pointermove', (e) => {
     xTo(e.clientX); yTo(e.clientY); cur.classList.add('is-live');
-    const el = e.target.closest?.('[data-cursor], a, button, label.choice, .gallery__gl, .hero__gl, .card-review');
+    const el = e.target.closest?.('[data-cursor], a, button, label.choice, .journey__gl, .hero__gl, .river');
     let t = '';
     if (el) {
       if (el.dataset.cursor) t = el.dataset.cursor;
-      else if (el.classList.contains('gallery__gl')) t = el.dataset.hover ? 'Open' : 'Drag';
+      else if (el.classList.contains('journey__gl')) t = el.dataset.hover ? 'Open' : '';
       else if (el.classList.contains('hero__gl')) t = el.style.cursor === 'pointer' ? 'Poke' : '';
-      else if (el.classList.contains('card-review')) t = 'Flick';
+      else if (el.classList.contains('river')) t = 'Drag';
       else t = el.matches('a') ? 'Go' : el.matches('label.choice') ? 'Pick' : 'Click';
     }
     setLabel(t);
@@ -548,9 +683,183 @@ if (finePointer && hasGsap) {
 /* ------------------------------------------------------------------ misc */
 $('#year').textContent = String(new Date().getFullYear());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hero?.stop(); gallery?.stop(); return; }
+  if (document.hidden) { hero?.stop(); journey?.stop(); cake?.stop(); fluid?.stop(); return; }
   // back on the tab: resume whichever 3D scene is on screen
   if (hero && (heroActive || !hasGsap)) hero.start();
-  if (gallery && (galleryActive || !hasGsap)) gallery.start();
+  if (journey && (journeyActive || !hasGsap)) journey.start();
+  if (cake && ScrollTrigger?.isInViewport($('.studio'))) cake.start();
+  if (fluid && ScrollTrigger?.isInViewport($('#story'))) fluid.start();
 });
 window.addEventListener('load', () => ScrollTrigger?.refresh());
+
+/* ------------------------------------------------------------------ sound toggle */
+const sToggle = $('#sound-toggle');
+const setSoundUI = (v) => sToggle.setAttribute('aria-pressed', v ? 'true' : 'false');
+sToggle.addEventListener('click', () => setSoundUI(sound.setOn(!sound.enabled)));
+if (sound.wanted()) {
+  // browsers only allow sound after a tap or key press, so switch it back on at the first one
+  setSoundUI(true);
+  const wake = () => { setSoundUI(sound.setOn(true)); window.removeEventListener('pointerdown', wake, true); window.removeEventListener('keydown', wake, true); };
+  window.addEventListener('pointerdown', wake, true); window.addEventListener('keydown', wake, true);
+}
+if (finePointer) {
+  document.addEventListener('pointerover', (e) => {
+    const t = e.target.closest?.('a, button, label.choice');
+    if (t && !t.contains(e.relatedTarget)) sound.tick();
+  });
+}
+
+/* ------------------------------------------------------------------ magnetic buttons */
+if (finePointer && hasGsap && !reduced) {
+  $$('.btn, .nav__toggle, .nav__sound, .hero__scroll').forEach((el) => {
+    el.classList.add('magnetic');
+    const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3' });
+    const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3' });
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      xTo((e.clientX - (r.left + r.width / 2)) * 0.3);
+      yTo((e.clientY - (r.top + r.height / 2)) * 0.4);
+    });
+    el.addEventListener('pointerleave', () => { xTo(0); yTo(0); });
+  });
+}
+
+/* ------------------------------------------------------------------ the nav tucks away while you read, and comes back when you scroll up */
+if (lenis) {
+  const nav = $('#nav');
+  let lastY = 0;
+  lenis.on('scroll', ({ scroll }) => {
+    const down = scroll > lastY + 2, up = scroll < lastY - 2;
+    if (down && scroll > 400 && !menuOpen) nav.classList.add('is-tucked');
+    else if (up || scroll < 200) nav.classList.remove('is-tucked');
+    lastY = scroll;
+  });
+}
+
+
+/* start heavy below-the-fold scenes only when the visitor gets near them */
+function whenNear(el, fn, margin = '120% 0px') {
+  if (!el) return;
+  if (!('IntersectionObserver' in window)) { fn(); return; }
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); fn(); } }, { rootMargin: margin });
+  io.observe(el);
+}
+
+/* ------------------------------------------------------------------ stir the chocolate (fluid behind the story) */
+let fluid = null;
+if (canGL && !reduced) whenNear($('#story'), () => {
+  import('./fluid.js').then(({ createFluid }) => {
+    try {
+      fluid = createFluid({ canvas: $('#fluid'), area: $('#story'), isMobile });
+      if (hasGsap) ScrollTrigger.create({ trigger: '#story', start: 'top bottom', end: 'bottom top', onToggle: (st) => (st.isActive ? fluid.start() : fluid.stop()) });
+      if (hasGsap && ScrollTrigger.isInViewport($('#story'))) fluid.start();
+      else fluid.start();
+    } catch (err) { console.warn('fluid unavailable', err); document.documentElement.classList.add('no-fluid'); }
+  }).catch(() => document.documentElement.classList.add('no-fluid'));
+}); else document.documentElement.classList.add('no-fluid');
+
+/* ------------------------------------------------------------------ design your cake (3D) */
+let cake = null;
+if (canGL) whenNear($('#design'), () => {
+  import('./cake.js').then(({ createCake, OPTIONS }) => {
+    const formEl = $('#studio');
+    const state = { tiers: 2, sponge: 'Rose pistachio', frosting: 'Blush pink', drip: 'Dark chocolate', toppings: ['Berries', 'Flowers'], message: '', slice: true };
+    const group = (legend, name, items, type = 'radio', swatch = null) => `
+      <fieldset><legend>${legend}</legend>${items.map((it) => {
+        const val = typeof it === 'string' ? it : it[0];
+        const col = swatch ? swatch[val] : null;
+        const checked = type === 'radio' ? String(state[name]) === String(val) : state[name].includes(val);
+        return `<label class="chip${swatch && name === 'frosting' ? ' chip--swatch' : ''}"><input type="${type}" name="${name}" value="${val}"${checked ? ' checked' : ''}${swatch && name === 'frosting' ? ` aria-label="${val}"` : ''}><span>${col ? `<i style="background:${col}"></i>` : ''}${swatch && name === 'frosting' ? '' : (typeof it === 'string' ? it : it[1])}</span></label>`;
+      }).join('')}</fieldset>`;
+    formEl.innerHTML =
+      group('Tiers', 'tiers', [['1', 'One'], ['2', 'Two'], ['3', 'Three']]) +
+      group('Sponge (see it in the slice)', 'sponge', Object.keys(OPTIONS.sponge), 'radio', OPTIONS.sponge) +
+      group('Frosting', 'frosting', Object.keys(OPTIONS.frosting), 'radio', OPTIONS.frosting) +
+      group('Drip', 'drip', Object.keys(OPTIONS.drip), 'radio', Object.fromEntries(Object.entries(OPTIONS.drip).map(([k, v]) => [k, v || 'transparent']))) +
+      group('Toppings', 'toppings', OPTIONS.toppings, 'checkbox') +
+      `<div class="studio__msg"><label class="studio__label" for="cake-msg">Message on top</label><input id="cake-msg" type="text" maxlength="28" placeholder="e.g. Happy 7th Aarav"></div>
+       <label class="chip"><input type="checkbox" name="slice" checked><span>Show a slice</span></label>
+       <p class="studio__summary" id="studio-summary" aria-live="polite"></p>
+       <a class="btn btn--wa studio__use" href="#order" id="studio-use" data-cursor="Use it">Use this design in my order</a>`;
+    const frostLabel = $$('legend', formEl)[2];
+    const summary = () => {
+      const t = state.toppings.length ? `, topped with ${state.toppings.join(', ').toLowerCase()}` : '';
+      const d = state.drip === 'No drip' ? '' : `, ${state.drip.toLowerCase()} drip`;
+      const m = state.message.trim() ? `, “${state.message.trim()}” on top` : '';
+      return `${state.tiers === 1 ? 'One tier' : state.tiers === 2 ? 'Two tiers' : 'Three tiers'}, ${state.sponge.toLowerCase()} sponge, ${state.frosting.toLowerCase()} frosting${d}${t}${m}`;
+    };
+    const sum = $('#studio-summary');
+    const refresh = () => { sum.textContent = summary() + '.'; frostLabel.textContent = `Frosting: ${state.frosting}`; };
+    try {
+      cake = createCake({ canvas: $('#cake-gl'), stage: $('.studio__stage'), isMobile, reducedMotion: reduced });
+      cake.build(state); refresh();
+      if (hasGsap) {
+        ScrollTrigger.create({ trigger: '.studio', start: 'top bottom', end: 'bottom top', onToggle: (st) => (st.isActive ? cake.start() : cake.stop()) });
+        if (ScrollTrigger.isInViewport($('.studio'))) cake.start();
+        ScrollTrigger.refresh();
+      } else cake.start();
+    } catch (err) {
+      console.warn('cake designer unavailable', err);
+      $('.studio').hidden = true; $$('a[href="#design"]').forEach((a) => a.closest('li')?.remove());
+      return;
+    }
+    formEl.addEventListener('change', (e) => {
+      const el = e.target;
+      if (el.name === 'toppings') state.toppings = $$('input[name="toppings"]:checked', formEl).map((i) => i.value);
+      else if (el.name === 'slice') state.slice = el.checked;
+      else if (el.name === 'tiers') state.tiers = +el.value;
+      else if (el.name in state) state[el.name] = el.value;
+      cake.build(state); refresh();
+      el.name === 'toppings' && el.checked ? sound.crunch(0.5) : sound.pop(1.1);
+    });
+    let mt = 0;
+    $('#cake-msg').addEventListener('input', (e) => { state.message = e.target.value; clearTimeout(mt); mt = setTimeout(() => { cake.build(state); refresh(); }, 280); });
+    formEl.addEventListener('submit', (e) => e.preventDefault());
+    $('#studio-use').addEventListener('click', (e) => {
+      e.preventDefault();
+      const sel = $('#f-item');
+      if (!sel.value) { sel.value = state.tiers > 1 ? 'Anniversary / wedding cake' : 'Theme / birthday cake'; }
+      const idea = $('#f-idea');
+      idea.value = `My sketch from the website: ${summary()}.`;
+      if (state.message.trim()) $('#f-msg').value = state.message.trim();
+      form.dispatchEvent(new Event('change', { bubbles: true }));
+      renderPreview();
+      jumpTo($('#order'), -20);
+      setTimeout(() => $('#f-name').focus({ preventScroll: true }), 1500);
+    });
+  }).catch((err) => { console.warn('cake designer unavailable', err); $('.studio').hidden = true; });
+}); else {
+  $$('a[href="#design"]').forEach((a) => a.closest('li')?.remove());
+}
+
+/* ------------------------------------------------------------------ liquid seams between chapters */
+let seamVel = 0;
+lenis?.on('scroll', ({ velocity }) => { seamVel = velocity; });
+try { createSeams({ reduced, getVelocity: () => (lenis ? seamVel : 0) }); } catch (err) { console.warn('seams unavailable', err); }
+
+/* ------------------------------------------------------------------ things lean into fast scrolling */
+if (hasGsap && !reduced && lenis) {
+  const leaners = $$('.meetu__photo, .care__box, .footer__card, .preview__phone');
+  const setters = leaners.map((el) => gsap.quickTo(el, 'skewY', { duration: 0.5, ease: 'power3.out' }));
+  lenis.on('scroll', ({ velocity }) => { const k = Math.max(-3.5, Math.min(3.5, velocity * 0.12)); setters.forEach((q) => q(k)); });
+}
+
+/* ------------------------------------------------------------------ chapter indicator in the nav */
+if (hasGsap) {
+  const CH = [['#top', 'Chocorox'], ['#story', 'The promise'], ['#bakes', 'Out of the oven'], ['#meetu', 'Meet Meetu'], ['#reviews', 'Reviews'], ['#how', 'How it works'], ['#design', 'Design your cake'], ['#order', 'Your order'], ['#care', 'Cake care'], ['#contact', 'Visit']]
+    .filter(([sel]) => { const el = $(sel); return el && !el.hidden && getComputedStyle(el).display !== 'none'; });
+  const num = $('.nav__chapter-num'), roll = $('.nav__chapter-roll');
+  let cur = 0;
+  const show = (i) => {
+    if (i === cur) return;
+    const dir = i > cur ? 1 : -1; cur = i;
+    num.textContent = String(i + 1).padStart(2, '0');
+    const old = $('.nav__chapter-name', roll);
+    const nu = document.createElement('span'); nu.className = 'nav__chapter-name'; nu.textContent = CH[i][1];
+    roll.appendChild(nu);
+    if (reduced) { old.remove(); return; }
+    gsap.fromTo(nu, { yPercent: 110 * dir }, { yPercent: 0, duration: 0.7, ease: 'expo.out' });
+    gsap.to(old, { yPercent: -110 * dir, duration: 0.7, ease: 'expo.out', onComplete: () => old.remove() });
+  };
+  CH.forEach(([sel], i) => ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (st) => { if (st.isActive) show(i); } }));
+}

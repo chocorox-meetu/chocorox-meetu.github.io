@@ -6,22 +6,26 @@
 <title>Chocorox by Meetu Ramrakhiani | Eggless home bakery, Ghatkopar West, Mumbai</title>
 <meta name="description" content="Chocorox is Meetu Ramrakhiani's eggless home bakery in Ghatkopar West, Mumbai. Custom theme cakes, tea-time cakes, cookies, brownies, granola and hampers, baked to order since 2015. Order on WhatsApp.">
 <meta name="theme-color" content="#33202a">
+<link rel="canonical" href="https://chocorox-meetu.github.io/">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://chocorox-meetu.github.io/">
 <meta property="og:title" content="Chocorox by Meetu Ramrakhiani">
 <meta property="og:description" content="Eggless cakes, cookies and granola, baked to order in Ghatkopar West, Mumbai, since 2015.">
-<meta property="og:image" content="assets/img/og.jpg">
+<meta property="og:image" content="https://chocorox-meetu.github.io/assets/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/poppins-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/data/logo.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="assets/css/main.css">
-<noscript><style>.loader{display:none!important}.js-only{display:none!important}</style></noscript>
+<noscript><style>.loader,.js-only{display:none!important}</style></noscript>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "Bakery",
   "name": "Chocorox",
   "founder": "Meetu Ramrakhiani",
+  "url": "https://chocorox-meetu.github.io/",
   "description": "Eggless home bakery: custom cakes, tea-time cakes, cookies, brownies, granola and hampers.",
   "telephone": "+91 99877 49235",
   "address": {
@@ -40,7 +44,6 @@
 <script type="importmap">{ "imports": { "three": "./assets/js/vendor/three.module.min.js" } }</script>
 <script defer src="assets/js/vendor/gsap.min.js"></script>
 <script defer src="assets/js/vendor/ScrollTrigger.min.js"></script>
-<script defer src="assets/js/vendor/SplitText.min.js"></script>
 <script defer src="assets/js/vendor/lenis.min.js"></script>
 <script type="module" src="assets/js/main.js"></script>
 </head>
@@ -51,24 +54,32 @@
 <div class="loader" id="loader" aria-hidden="true">
   <div class="loader__inner">
     <svg class="loader__smile" viewBox="-10 -10 300 300" width="120" height="120">
-      <path class="loader__arc a1" d="M 20 70 A 105 105 0 0 0 125 175" />
-      <path class="loader__arc a2" d="M 152 70 A 105 105 0 0 0 257 175" />
-      <path class="loader__arc a3" d="M 20 175 A 117 117 0 0 0 254 175" />
+      <path class="loader__arc" d="M 20 70 A 105 105 0 0 0 125 175" />
+      <path class="loader__arc" d="M 152 70 A 105 105 0 0 0 257 175" />
+      <path class="loader__arc" d="M 20 175 A 117 117 0 0 0 254 175" />
     </svg>
     <p class="loader__count"><span id="loader-count">0</span></p>
-    <p class="loader__line">Good things come in crumbs</p>
+    <p class="loader__line">Preheating the oven</p>
   </div>
   <svg class="loader__wave" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true"><path id="loader-wave" d="M0,0 L1440,0 L1440,100 C1080,100 1080,100 720,100 C360,100 360,100 0,100 Z"/></svg>
 </div>
 
-<!-- Custom cursor (desktop with a mouse only) -->
+<!-- A chocolate curtain for jumps between chapters -->
+<div class="curtain" id="curtain" aria-hidden="true"></div>
+<!-- Film grain over everything -->
+<div class="grain" aria-hidden="true"></div>
+<!-- Custom cursor (mouse only) -->
 <div class="cursor js-only" aria-hidden="true"><div class="cursor__ring"></div><span class="cursor__label"></span></div>
 
 <header class="nav" id="nav">
   <a class="nav__brand" href="#top" aria-label="Chocorox, back to top">
     <img src="assets/img/chocorox-logo.svg" alt="Chocorox" width="96" height="59">
   </a>
+  <p class="nav__chapter js-only" aria-hidden="true"><span class="nav__chapter-num">01</span><span class="nav__chapter-roll"><span class="nav__chapter-name">Chocorox</span></span></p>
   <div class="nav__right">
+    <button class="nav__sound js-only" id="sound-toggle" type="button" aria-pressed="false" aria-label="Sound effects" data-cursor="Sound">
+      <span class="nav__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </button>
     <a class="btn btn--pill btn--wa nav__order" href="#order" data-cursor="Order">Order now</a>
     <button class="nav__toggle" id="menu-toggle" aria-expanded="false" aria-controls="menu" data-cursor="Open">
       <span class="nav__toggle-label">Menu</span>
@@ -79,13 +90,13 @@
 
 <nav class="menu" id="menu" aria-label="Site sections" hidden>
   <div class="menu__wash" aria-hidden="true"></div>
-  <div class="menu__inner">
+  <div class="menu__inner" data-lenis-prevent>
     <ol class="menu__links">
       <li><a href="#bakes">What she bakes</a></li>
       <li><a href="#meetu">Meet Meetu</a></li>
-      <li><a href="#gallery">Gallery</a></li>
       <li><a href="#reviews">Reviews</a></li>
       <li><a href="#how">How ordering works</a></li>
+      <li class="js-only"><a href="#design">Design your cake</a></li>
       <li><a href="#order">Place an order</a></li>
       <li><a href="#care">Cake care</a></li>
       <li><a href="#contact">Find us</a></li>
@@ -100,12 +111,13 @@
 
 <main id="main">
 
-  <!-- 1. HERO: 3D logo, gets dipped in chocolate on scroll -->
+  <!-- 1. HERO: the 3D logo gets dipped, chocolate floods in, then crumbs spell the tagline -->
   <section class="hero" id="top" aria-label="Chocorox">
     <div class="hero__sticky">
       <div class="hero__stripes" aria-hidden="true"></div>
       <canvas class="hero__gl" id="hero-gl" aria-hidden="true"></canvas>
       <img class="hero__fallback" src="assets/img/chocorox-logo.svg" alt="" width="1353" height="830">
+      <div class="hero__flood" aria-hidden="true"></div>
       <h1 class="visually-hidden">Chocorox, the eggless home bakery of Meetu Ramrakhiani in Ghatkopar West, Mumbai</h1>
       <div class="hero__meta">
         <p class="hero__owner"><span>Home bakery by</span> <strong>Meetu Ramrakhiani</strong></p>
@@ -115,148 +127,141 @@
         <span class="hero__scroll-ring" aria-hidden="true"></span>
         <span>Scroll to dip</span>
       </a>
+      <p class="hero__crumbline" aria-hidden="true">printed on every Chocorox box</p>
+      <p class="hero__tagline-fallback" aria-hidden="true">Good things come in crumbs.</p>
     </div>
   </section>
 
-  <!-- 2. STORY: the dark chocolate section the hero pours into -->
+  <!-- 2. STORY -->
   <section class="story dark" id="story">
-    <p class="story__tagline dip dip--dark" data-dip>Good things come in crumbs.</p>
+    <canvas class="story__fluid js-only" id="fluid" aria-hidden="true"></canvas>
+    <p class="story__stir js-only" aria-hidden="true">Move your mouse to stir the chocolate</p>
+    <h2 class="visually-hidden">Good things come in crumbs</h2>
     <p class="story__statement" data-scrub-words>Every cake, cookie and crumb from Chocorox comes out of Meetu’s home kitchen in Ghatkopar, and not one of them has an egg in it.</p>
     <ul class="stats">
       <li class="stat"><span class="stat__num" data-count="2015" data-count-from="1990">2015</span><span class="stat__label">baking since</span></li>
       <li class="stat"><span class="stat__num"><span data-count="100">100</span>%</span><span class="stat__label">eggless, every single bake</span></li>
-      <li class="stat"><span class="stat__num"><span data-count="5" data-decimals="1">5.0</span><svg class="stat__star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.2l7.1-.6z"/></svg></span><span class="stat__label">on Google, from 232 reviews</span></li>
+      <li class="stat"><span class="stat__num"><span data-count="5" data-decimals="1">5.0</span><svg class="stat__star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.2l7.1-.6z"/></svg></span><span class="stat__label">on Google, from 180+ reviews</span></li>
       <li class="stat"><span class="stat__num stat__num--word">FSSAI</span><span class="stat__label">registered home kitchen</span></li>
     </ul>
   </section>
 
-  <!-- 3. BAKES: what she makes -->
-  <section class="bakes" id="bakes">
-    <div class="section-head">
-      <h2 class="display dip" data-dip>Out of the oven</h2>
-      <p class="section-head__note">Everything on this list is something Meetu has actually baked. Prices depend on what you need, so tell her what you have in mind and she’ll tell you what’s possible.</p>
+  <!-- 3. BAKES: a flight through a tunnel of her cakes, one stop per category -->
+  <section class="journey dark" id="bakes">
+    <div class="journey__intro">
+      <h2 class="display dip dip--dark" data-dip>Out of the oven</h2>
+      <p>Everything here is something Meetu has actually baked. Prices depend on what you need, so tell her what you have in mind and she’ll tell you what’s possible. <span class="js-only">Keep scrolling to fly through her kitchen, and tap any photo.</span></p>
+    </div>
+    <div class="journey__track">
+    <div class="journey__stage">
+      <canvas class="journey__gl" id="journey-gl" aria-hidden="true"></canvas>
+      <div class="journey__hud js-only">
+        <p class="journey__count" aria-hidden="true"><span id="j-num">01</span><span> / 10</span></p>
+        <p class="journey__title" id="j-title" aria-live="polite">Theme &amp; birthday cakes</p>
+        <p class="journey__meta" id="j-meta">Made to order</p>
+        <div class="journey__bar"><i id="j-bar"></i></div>
+        <button class="btn btn--wa journey__open" id="j-open" type="button" data-cursor="Open">See all photos</button>
+      </div>
     </div>
 
-    <ul class="bakes__list" id="bakes-list">
-      <li class="bake" data-cat="theme">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Theme &amp; birthday cakes</span>
-          <span class="bake__meta">Made to order</span>
-        </button>
-        <div class="bake__detail">
+    <ol class="journey__list" id="journey-list">
+      <li class="stop" data-cat="theme" data-order="Theme / birthday cake">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Theme &amp; birthday cakes</span><span class="stop__meta">Made to order</span></button>
+        <div class="stop__detail">
           <p>Built around the person it’s for: a favourite colour, a hobby, a jungle full of animals, a big number on top. Send her the idea and she works out the design with you.</p>
           <ul class="tags"><li>Kids’ birthdays</li><li>Milestone birthdays</li><li>Half-birthdays</li><li>Number cakes</li><li>Photo print cakes</li><li>Two-tier cakes</li></ul>
-          <p class="bake__note">Custom cakes need at least 2–3 days’ notice.</p>
+          <p class="stop__note">Custom cakes need at least 2–3 days’ notice.</p>
         </div>
       </li>
-      <li class="bake" data-cat="classic">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Flavour cakes</span>
-          <span class="bake__meta">Her regulars’ favourites</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="classic" data-order="Flavour cake">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Flavour cakes</span><span class="stop__meta">Her regulars’ favourites</span></button>
+        <div class="stop__detail">
           <p>The flavours her customers keep naming in their reviews. Light, soft sponges, not too sweet.</p>
           <ul class="tags"><li>Rose pistachio</li><li>Biscoff</li><li>Tiramisu</li><li>Pineapple upside-down</li><li>Caribbean</li><li>Rasmalai</li><li>Mango</li><li>Orange mawa</li><li>Fruit cake</li><li>Cheesecake</li></ul>
         </div>
       </li>
-      <li class="bake" data-cat="chocolate">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Chocolate cakes</span>
-          <span class="bake__meta">For the chocolate people</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="chocolate" data-order="Chocolate cake">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Chocolate cakes</span><span class="stop__meta">For the chocolate people</span></button>
+        <div class="stop__detail">
           <p>Dark, rich and dressed up. Mousse cakes, drip cakes, chocolate petals and domes you crack open at the table.</p>
           <ul class="tags"><li>Dark chocolate mousse</li><li>Drip cakes</li><li>Chocolate domes</li><li>Ganache</li></ul>
         </div>
       </li>
-      <li class="bake" data-cat="floral">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Anniversary &amp; wedding cakes</span>
-          <span class="bake__meta">Tiers, flowers, gold</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="floral" data-order="Anniversary / wedding cake">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Anniversary &amp; wedding cakes</span><span class="stop__meta">Tiers, flowers, gold</span></button>
+        <div class="stop__detail">
           <p>Soft colours, flowers and clean finishes for anniversaries, engagements and wedding functions. One tier or three.</p>
           <ul class="tags"><li>Anniversary cakes</li><li>Engagement cakes</li><li>Wedding cakes</li><li>Tiered cakes</li></ul>
-          <p class="bake__note">Custom cakes need at least 2–3 days’ notice.</p>
+          <p class="stop__note">Custom cakes need at least 2–3 days’ notice.</p>
         </div>
       </li>
-      <li class="bake" data-cat="tea">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Tea-time cakes</span>
-          <span class="bake__meta">On her catalogue</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="tea" data-order="Tea-time cakes">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Tea-time cakes</span><span class="stop__meta">On her catalogue</span></button>
+        <div class="stop__detail">
           <p>Loaf cakes, bundts and rolls for the evening chai. Plenty of reviewers say these are the thing to try first, and offices order them by the box.</p>
           <ul class="tags"><li>Marble cake</li><li>Orange bundt</li><li>Biscoff bundt</li><li>Fruit cake</li><li>Swiss roll</li></ul>
         </div>
       </li>
-      <li class="bake" data-cat="cookies">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Cookies &amp; nankhatai</span>
-          <span class="bake__meta">Ships to other cities</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="cookies" data-order="Cookies / nankhatai">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Cookies &amp; nankhatai</span><span class="stop__meta">Ships to other cities</span></button>
+        <div class="stop__detail">
           <p>Crunchy, buttery and gone too quickly. One reviewer said her nankhatai took them straight back to childhood.</p>
           <ul class="tags"><li>Nankhatai</li><li>Oatmeal chocolate cookies</li><li>Pistachio cookies</li><li>Biscotti</li><li>Chocolate cookies</li></ul>
-          <p class="bake__note">Cookies can be couriered outside Mumbai, at the actual courier cost.</p>
+          <p class="stop__note">Cookies can be couriered outside Mumbai, at the actual courier cost.</p>
         </div>
       </li>
-      <li class="bake" data-cat="brownies">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Brownies</span>
-          <span class="bake__meta">“Best brownies in the city”</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="brownies" data-order="Brownies">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Brownies</span><span class="stop__meta">“Best brownies in the city”</span></button>
+        <div class="stop__detail">
           <p>Fudgy, rich and the reason a lot of her reviews exist. Good by the box for parties, offices and gifting.</p>
           <ul class="tags"><li>Classic brownies</li><li>Walnut brownies</li><li>Brownie boxes</li></ul>
         </div>
       </li>
-      <li class="bake" data-cat="cupcakes">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Cupcakes, cake pops &amp; bouquets</span>
-          <span class="bake__meta">Small and party-sized</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="cupcakes" data-order="Cupcakes / cake pops / bouquet">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Cupcakes, cake pops &amp; bouquets</span><span class="stop__meta">Small and party-sized</span></button>
+        <div class="stop__detail">
           <p>For school birthdays, office tables and kids’ parties, plus cupcake bouquets piped to look like flowers.</p>
           <ul class="tags"><li>Cupcakes</li><li>Cake pops</li><li>Cupcake bouquets</li></ul>
         </div>
       </li>
-      <li class="bake" data-cat="granola">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Granola &amp; granola bars</span>
-          <span class="bake__meta">Ships to other cities</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="granola" data-order="Granola / granola bars">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Granola &amp; granola bars</span><span class="stop__meta">Ships to other cities</span></button>
+        <div class="stop__detail">
           <p>Crunchy, fresh and full of nuts. The healthier thing on the list, and it keeps well, so it travels well.</p>
           <ul class="tags"><li>Granola</li><li>Granola bars</li></ul>
-          <p class="bake__note">Granola can be couriered outside Mumbai, at the actual courier cost.</p>
+          <p class="stop__note">Granola can be couriered outside Mumbai, at the actual courier cost.</p>
         </div>
       </li>
-      <li class="bake" data-cat="hampers">
-        <button class="bake__row" type="button" data-cursor="Look">
-          <span class="bake__name">Hampers &amp; gifting</span>
-          <span class="bake__meta">Diwali, corporate, thank-yous</span>
-        </button>
-        <div class="bake__detail">
+      <li class="stop" data-cat="hampers" data-order="Hamper / gifting">
+        <button class="stop__btn" type="button" data-cursor="Open"><span class="stop__name">Hampers &amp; gifting</span><span class="stop__meta">Diwali, corporate, thank-yous</span></button>
+        <div class="stop__detail">
           <p>Boxes of cookies, brownies, granola and treats, packed for Diwali, corporate gifting and saying thank you.</p>
           <ul class="tags"><li>Diwali hampers</li><li>Corporate gifting</li><li>Return gifts</li></ul>
         </div>
       </li>
-    </ul>
-    <figure class="bakes__float js-only" aria-hidden="true"><div class="bakes__float-inner"></div></figure>
+    </ol>
+    </div>
+    <div class="journey__outro">
+      <p>That’s 72 of her 600+ bakes.</p>
+      <a class="btn btn--light" href="https://www.instagram.com/chocorox_meetu/" target="_blank" rel="noopener" data-cursor="Visit">See the rest on Instagram</a>
+    </div>
   </section>
 
-  <!-- 4. MEETU -->
-  <section class="meetu" id="meetu">
+  <!-- 4. MEETU: the portrait appears as the chocolate melts off it -->
+  <section class="meetu" id="meetu" data-seam="var(--choc)">
+    <div class="meetu__marquee" aria-hidden="true"><span>Meetu Ramrakhiani</span><span>Meetu Ramrakhiani</span></div>
     <figure class="meetu__photo">
-      <div class="meetu__mask"><img src="assets/img/meetu.webp" alt="Meetu Ramrakhiani, founder of Chocorox" width="900" height="900" loading="lazy"></div>
+      <div class="meetu__frame">
+        <img src="assets/img/meetu.webp" alt="Meetu Ramrakhiani, founder of Chocorox" width="900" height="900" loading="lazy">
+        <svg class="meetu__melt" viewBox="0 0 400 520" preserveAspectRatio="none" aria-hidden="true"><path d="M 0,520 H 400 V 120.0 C 392,120 388,110 388,92 C 388,50 362,50 362,92 C 362,116 350,122 336,122 C 318,122 316,110 316,70 C 316,8 280,8 280,70 C 280,108 272,124 252,124 C 230,124 228,106 228,90 C 228,68 206,68 206,90 C 206,110 196,126 176,126 C 152,126 150,104 150,50 C 150,0 112,0 112,50 C 112,100 106,124 86,124 C 64,124 62,110 62,96 C 62,74 40,74 40,96 C 40,114 30,122 0,122 Z"/></svg>
+      </div>
       <figcaption>Meetu Ramrakhiani</figcaption>
     </figure>
     <div class="meetu__text">
       <h2 class="display dip" data-dip>Meet Meetu</h2>
       <p class="lead">Meetu Ramrakhiani started Chocorox in 2015, baking from her home in Ghatkopar West. It is still run the same way: everything made to order, and everything eggless.</p>
       <p>Most of what she makes is custom. Birthday cakes designed around one person, anniversary and wedding cakes, cupcakes for a class of thirty, and boxes of cookies, tea cakes and granola for everyday cravings and festive gifting.</p>
-      <p>A lot of her customers have been ordering for years, for every birthday and every anniversary in the family. Her kitchen is registered with FSSAI.</p>
+      <p>A lot of her customers (including me) have been ordering for years, for every birthday and every anniversary in the family. Her kitchen is registered with FSSAI.</p>
       <blockquote class="meetu__quote">
         <p>“For almost a decade, Meetu’s cakes have never failed to impress!”</p>
         <cite>Neha Khandelwal, on Google</cite>
@@ -264,80 +269,76 @@
     </div>
   </section>
 
-  <!-- 5. GALLERY: a 3D ring of her photos -->
-  <section class="gallery dark" id="gallery">
-    <div class="gallery__head">
-      <h2 class="display dip dip--dark" data-dip>600+ bakes and counting</h2>
-      <p>A few favourites from her Instagram. <span class="js-only">Drag to spin, tap a photo to open it.</span></p>
-    </div>
-    <div class="gallery__stage">
-      <canvas class="gallery__gl" id="gallery-gl" aria-hidden="true"></canvas>
-      <ul class="gallery__fallback" id="gallery-list"></ul>
-    </div>
-    <div class="gallery__foot">
-      <a class="btn btn--light" href="https://www.instagram.com/chocorox_meetu/" target="_blank" rel="noopener" data-cursor="Visit">See everything on Instagram</a>
-    </div>
-  </section>
-
-  <!-- 6. REVIEWS -->
-  <section class="reviews" id="reviews">
-    <div class="reviews__score">
-      <p class="reviews__big"><span class="dip" data-dip>5.0</span></p>
-      <div class="reviews__stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <p class="reviews__count">on Google, from 232 reviews</p>
-      <a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=Chocorox%20Ghatkopar%20West%20Mumbai" target="_blank" rel="noopener" data-cursor="Visit">Read them on Google</a>
-    </div>
-    <div class="deck" id="deck">
-      <ul class="deck__cards" aria-live="polite">
-        <li class="card-review"><blockquote><p>Been a regular with them and they make some of the best cakes.. their tea cakes r a must try.</p><cite>Vishal Sanghvi</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>Your nankhatais transported me back to my childhood.</p><cite>Shikha Wadhwaney</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>The design was followed exactly and the cake was super delicious! It was so rich and indulgent! It was the star of the show.</p><cite>Mansi Sharma</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>Quite frankly, the most delicious brownies I’ve had. Extremely rich in flavour, melts in mouth and is just the perfect amount of sweet.</p><cite>Google reviewer</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>You will never have to worry about having egg cake by mistake or your friends not enjoying the cake due to absence of egg. Try once and you will be hooked for ever.</p><cite>Subramanyam DVS</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>Her granola beats all the leading brands, it’s very crunchy, fresh and healthy.</p><cite>Shreya Mehta</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>I ordered rose pistachio sponge cake for my mom’s gathering and it was so spongy and perfect in taste. All my guests loved it.</p><cite>Upagnya Patel</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>We had ordered a birthday cake with a disco theme. It was insanely delicious, everyone loved it. The chocolate flavour was extremely decadent.</p><cite>Chitra Vora</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>She pays great attention to detail, ensuring the design is as close to your vision as possible.</p><cite>Isha Vaidya</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>The cakes are light, fluffy and not very sugary at all, just the way we like!</p><cite>Bhawani Jha</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>I ordered cake pops from Ms.Meetu first for my office christmas party.. they were such a hit with kids and adults alike.</p><cite>Rachana Doshi</cite></blockquote></li>
-        <li class="card-review"><blockquote><p>I’m nearly convinced that it’s a form of witchcraft at play.</p><cite>Farah Fernandes</cite></blockquote></li>
-      </ul>
-      <div class="deck__controls js-only">
-        <button class="deck__btn" type="button" data-deck="prev" aria-label="Previous review" data-cursor="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <p class="deck__count"><span id="deck-index">1</span> / <span id="deck-total">12</span></p>
-        <button class="deck__btn" type="button" data-deck="next" aria-label="Next review" data-cursor="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  <!-- 5. REVIEWS: rivers of real Google reviews -->
+  <section class="reviews dark" id="reviews" data-seam="var(--card)">
+    <div class="reviews__head">
+      <p class="reviews__big"><span class="dip dip--dark" data-dip>5.0</span></p>
+      <div>
+        <div class="reviews__stars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <h2 class="reviews__title">on Google, from 180+ reviews</h2>
+        <a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=Chocorox%20Ghatkopar%20West%20Mumbai" target="_blank" rel="noopener" data-cursor="Visit">Read them all on Google</a>
       </div>
-      <p class="deck__hint js-only">Flick the card</p>
+    </div>
+    <div class="river" id="river" aria-label="Customer reviews from Google"></div>
+    <p class="river__hint js-only">Drag the reviews, or hover to pause</p>
+  </section>
+
+  <!-- 6. HOW ORDERING WORKS: the smiley builds itself, one step per piece -->
+  <section class="how" id="how" data-seam="var(--choc)">
+    <div class="how__sticky">
+      <div class="how__copy">
+        <h2 class="display dip" data-dip>How ordering works</h2>
+        <ol class="how__steps">
+          <li class="how__step" data-step="0">
+            <span class="how__n">1</span>
+            <h3>Tell her what you need</h3>
+            <p>Use the form below, or WhatsApp or call her on <a href="tel:+919987749235">99877 49235</a>. She replies every day, 9 am to 9 pm.</p>
+          </li>
+          <li class="how__step" data-step="1">
+            <span class="how__n">2</span>
+            <h3>Give it a little time</h3>
+            <p>Custom cakes need at least 2–3 days’ notice. Detailed designs can need more, so ask early if you can.</p>
+          </li>
+          <li class="how__step" data-step="2">
+            <span class="how__n">3</span>
+            <h3>Get it home</h3>
+            <p>Delivery anywhere in Mumbai, pickup from Ghatkopar West, or a courier you arrange. Cookies and granola also go to other cities, at the actual courier cost.</p>
+          </li>
+        </ol>
+        <p class="how__note">Everything is eggless, so that’s one thing you never need to ask.</p>
+      </div>
+      <div class="how__art" aria-hidden="true">
+        <svg class="how__smile" viewBox="-20 -20 320 320">
+          <path class="how__arc how__arc--ghost" d="M 20 70 A 105 105 0 0 0 125 175" />
+          <path class="how__arc how__arc--ghost" d="M 152 70 A 105 105 0 0 0 257 175" />
+          <path class="how__arc how__arc--ghost" d="M 20 175 A 117 117 0 0 0 254 175" />
+          <path class="how__arc" id="arc0" d="M 20 70 A 105 105 0 0 0 125 175" />
+          <path class="how__arc" id="arc1" d="M 152 70 A 105 105 0 0 0 257 175" />
+          <path class="how__arc" id="arc2" d="M 20 175 A 117 117 0 0 0 254 175" />
+        </svg>
+        <p class="how__done">That’s it. Easy as pie.</p>
+      </div>
     </div>
   </section>
 
-  <!-- 7. HOW ORDERING WORKS (a real sequence, so it is numbered) -->
-  <section class="how" id="how">
-    <div class="section-head">
-      <h2 class="display dip" data-dip>How ordering works</h2>
-      <p class="section-head__note">Everything is eggless, so there is nothing to ask about there.</p>
+  <!-- 7. DESIGN YOUR CAKE: a 3D cake you build and spin, which feeds the order form -->
+  <section class="studio js-only" id="design">
+    <div class="studio__head">
+      <h2 class="display dip" data-dip>Design your cake</h2>
+      <p>Pick the tiers, sponge, frosting and toppings and watch it come together. It’s a sketch to start the conversation: Meetu designs the real one with you.</p>
     </div>
-    <ol class="steps">
-      <li class="step">
-        <svg class="step__icon" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 10 A 80 80 0 0 0 90 90"/></svg>
-        <h3>Tell her what you need</h3>
-        <p>Use the form below, or WhatsApp or call her on <a href="tel:+919987749235">99877 49235</a>. She replies every day, 9 am to 9 pm.</p>
-      </li>
-      <li class="step">
-        <svg class="step__icon" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 50 A 40 40 0 0 0 90 50"/></svg>
-        <h3>Give it a little time</h3>
-        <p>Custom cakes need at least 2–3 days’ notice. Detailed designs can need more, so ask early if you can.</p>
-      </li>
-      <li class="step">
-        <svg class="step__icon" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 50 A 40 40 0 0 0 90 50 M 50 10 A 40 40 0 0 0 90 50"/></svg>
-        <h3>Get it home</h3>
-        <p>Delivery anywhere in Mumbai, pickup from Ghatkopar West, or a courier you arrange. Cookies and granola also go to other cities, at the actual courier cost.</p>
-      </li>
-    </ol>
+    <div class="studio__body">
+      <div class="studio__stage">
+        <canvas class="studio__gl" id="cake-gl" aria-hidden="true"></canvas>
+        <p class="studio__hint">Drag to spin</p>
+      </div>
+      <form class="studio__controls" id="studio" aria-label="Cake designer"></form>
+    </div>
   </section>
 
   <!-- 8. ORDER FORM: builds a WhatsApp message -->
-  <section class="order dark" id="order">
+  <section class="order dark" id="order" data-seam="var(--card)">
+    <canvas class="order__burst" id="burst" aria-hidden="true"></canvas>
     <div class="order__intro">
       <h2 class="display dip dip--dark" data-dip>Start your order</h2>
       <p>Fill this in and it becomes a ready-to-send WhatsApp message to Meetu. Nothing is sent until you press send inside WhatsApp, and she’ll confirm the details with you there.</p>
@@ -397,7 +398,7 @@
       </div>
       <div class="field">
         <label for="f-idea">Flavour, theme or idea</label>
-        <textarea id="f-idea" name="idea" rows="3" maxlength="400" placeholder="e.g. rose pistachio, pastel colours, a small rainbow on top"></textarea>
+        <textarea data-lenis-prevent id="f-idea" name="idea" rows="3" maxlength="400" placeholder="e.g. rose pistachio, pastel colours, a small rainbow on top"></textarea>
       </div>
       <fieldset class="field field--choices">
         <legend>How should it reach you?</legend>
@@ -413,7 +414,7 @@
       </div>
       <div class="field">
         <label for="f-notes">Anything else?</label>
-        <textarea id="f-notes" name="notes" rows="2" maxlength="400" placeholder="Optional"></textarea>
+        <textarea data-lenis-prevent id="f-notes" name="notes" rows="2" maxlength="400" placeholder="Optional"></textarea>
       </div>
       <div class="form__actions">
         <button class="btn btn--wa btn--big" type="submit" data-cursor="Send"><svg viewBox="0 0 24 24" aria-hidden="true" class="wa-icon"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>Send on WhatsApp</button>
@@ -424,34 +425,37 @@
     <aside class="preview js-only" aria-label="Preview of your WhatsApp message">
       <div class="preview__phone">
         <div class="preview__bar"><span class="preview__avatar" aria-hidden="true"></span><span><strong>Meetu, Chocorox</strong><small>+91 99877 49235</small></span></div>
-        <div class="preview__chat"><div class="preview__bubble" id="preview-bubble"></div></div>
+        <div class="preview__chat" data-lenis-prevent><div class="preview__bubble" id="preview-bubble"></div></div>
       </div>
       <p class="preview__note">This is the message WhatsApp will open with. You can still edit it there.</p>
     </aside>
   </section>
 
-  <!-- 9. CAKE CARE, from the card in every box -->
-  <section class="care" id="care">
-    <div class="care__card">
-      <div class="care__head">
-        <svg class="care__c" viewBox="0 0 120 120" aria-hidden="true"><path d="M110 18 H60 A42 42 0 0 0 60 102 H110" /></svg>
-        <h2 class="display">Cake care</h2>
-        <p>From the little card that comes in every cake box.</p>
+  <!-- 8. CAKE CARE: the card slides out of a striped box sleeve -->
+  <section class="care" id="care" data-seam="var(--choc)">
+    <div class="care__box">
+      <div class="care__card">
+        <div class="care__head">
+          <svg class="care__c" viewBox="0 0 120 120" aria-hidden="true"><path d="M110 18 H60 A42 42 0 0 0 60 102 H110" /></svg>
+          <h2 class="display">Cake care</h2>
+          <p>From the little card that comes in every cake box.</p>
+        </div>
+        <ul class="care__tips">
+          <li><span>Refrigerate as soon as possible, unless you’re serving it right away.</span></li>
+          <li><span>Remove all inedible items before cutting.</span></li>
+          <li><span>Always carry the cake box from the bottom, and keep it level.</span></li>
+          <li><span>Serve the cake at room temperature. Never leave it out in outdoor heat.</span></li>
+          <li><span>Be mindful of support beams in tiered cakes. Please don’t face-smash.</span></li>
+          <li><span>Refrigerate leftovers in an airtight container. They keep for 4 to 7 days.</span></li>
+        </ul>
       </div>
-      <ul class="care__tips">
-        <li><span>Refrigerate as soon as possible, unless you’re serving it right away.</span></li>
-        <li><span>Remove all inedible items before cutting.</span></li>
-        <li><span>Always carry the cake box from the bottom, and keep it level.</span></li>
-        <li><span>Serve the cake at room temperature. Never leave it out in outdoor heat.</span></li>
-        <li><span>Be mindful of support beams in tiered cakes. Please don’t face-smash.</span></li>
-        <li><span>Refrigerate leftovers in an airtight container. They keep for 4 to 7 days.</span></li>
-      </ul>
+      <div class="care__sleeve" aria-hidden="true"><span>Good things come in crumbs</span></div>
     </div>
   </section>
 </main>
 
-<!-- 10. FOOTER / CONTACT -->
-<footer class="footer dark" id="contact">
+<!-- 9. FOOTER / CONTACT, with chocolate dripping in from the top -->
+<footer class="footer dark" id="contact" data-seam="var(--paper)">
   <p class="footer__sign dip dip--dark" data-dip>Hope you enjoy it right down to the last crumb.</p>
   <div class="footer__grid">
     <div class="footer__col">
@@ -481,10 +485,10 @@
   </div>
 </footer>
 
-<!-- Product detail drawer -->
+<!-- Category drawer -->
 <dialog class="drawer" id="drawer" aria-labelledby="drawer-title">
-  <div class="drawer__panel">
-    <button class="drawer__close" type="button" data-close aria-label="Close" data-cursor="Close"><span aria-hidden="true"></span></button>
+  <div class="drawer__panel" data-lenis-prevent>
+    <button class="drawer__close" type="button" data-close aria-label="Close" data-cursor="Close" autofocus><span aria-hidden="true"></span></button>
     <div class="drawer__media" id="drawer-media"></div>
     <div class="drawer__body">
       <h2 class="drawer__title" id="drawer-title"></h2>
@@ -492,12 +496,6 @@
       <a class="btn btn--wa" href="#order" id="drawer-ask" data-cursor="Ask">Ask about this</a>
     </div>
   </div>
-</dialog>
-
-<!-- Photo lightbox -->
-<dialog class="lightbox" id="lightbox" aria-label="Photo">
-  <button class="drawer__close" type="button" data-close aria-label="Close" data-cursor="Close"><span aria-hidden="true"></span></button>
-  <img id="lightbox-img" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
 </dialog>
 </body>
 </html>
