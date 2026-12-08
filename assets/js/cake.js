@@ -2,6 +2,7 @@
 // Every part (tiers, the sponge inside the slice, frosting, the chocolate drip, toppings, the plaque) is generated in code.
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+import { addLoop, governRenderer } from './loop.js';
 
 export const OPTIONS = {
   sponge: { 'Chocolate': '#5b3427', 'Vanilla': '#f0d6a2', 'Red velvet': '#9c2b35', 'Rose pistachio': '#c9cf8e', 'Biscoff': '#c98f55', 'Mango': '#f2b84b' },
@@ -13,6 +14,7 @@ export const OPTIONS = {
 export function createCake({ canvas, stage, isMobile = false, reducedMotion = false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.7 : 2));
+  governRenderer(renderer, Math.min(window.devicePixelRatio || 1, isMobile ? 1.7 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
@@ -308,9 +310,8 @@ export function createCake({ canvas, stage, isMobile = false, reducedMotion = fa
 
   const clock = new THREE.Clock();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(1, 1, 1);
-  let raf = 0, running = false, dist = 0;
+  let running = false, dist = 0, unloop = null;
   function frame() {
-    raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 1 / 30);
     if (showFront > 0 && !drag) {
       // swing round so the plaque faces the camera (plaque sits at angle PI)
@@ -345,7 +346,7 @@ export function createCake({ canvas, stage, isMobile = false, reducedMotion = fa
   return {
     build,
     get options() { return current; },
-    start() { if (running) return; running = true; clock.getDelta(); frame(); },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    start() { if (running) return; running = true; clock.getDelta(); unloop = addLoop(frame, 40); },
+    stop() { running = false; unloop?.(); unloop = null; },
   };
 }

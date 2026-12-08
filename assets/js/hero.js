@@ -3,6 +3,7 @@
 // Scrolling "dips" the letters, then chocolate floods the screen and pours into the next section.
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+import { addLoop, governRenderer } from './loop.js';
 
 const hex = (h) => new THREE.Color(h); // THREE converts sRGB hex to linear for lit materials
 const raw = (h) => { const c = parseInt(h.slice(1), 16); return new THREE.Vector3(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255); };
@@ -12,6 +13,7 @@ export async function createHero({ canvas, logoUrl, isMobile = false, reducedMot
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.6 : 1.85));
+  governRenderer(renderer, Math.min(window.devicePixelRatio || 1, isMobile ? 1.6 : 1.85));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor(0x000000, 0);
@@ -292,7 +294,6 @@ vec4 diffuseColor = vec4(col, opacity);`)
   const tmp = new THREE.Object3D();
   let running = false, raf = 0;
   function frame() {
-    raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 1 / 30);
     U.uTime.value += dt;
     if (introPlaying) introT += dt;
@@ -409,8 +410,9 @@ vec4 diffuseColor = vec4(col, opacity);`)
     if (showText) { renderer.clearDepth(); renderer.render(textScene, camera); }
   }
 
-  function start() { if (running) return; running = true; clock.getDelta(); frame(); }
-  function stop() { running = false; cancelAnimationFrame(raf); }
+  let unloop = null;
+  function start() { if (running) return; running = true; clock.getDelta(); unloop = addLoop(frame, 10); }
+  function stop() { running = false; unloop?.(); unloop = null; }
 
   const ro = new ResizeObserver(() => { resize(); if (!running) { renderer.clear(); renderer.render(scene, camera); } });
   ro.observe(canvas);
@@ -425,7 +427,7 @@ vec4 diffuseColor = vec4(col, opacity);`)
     state,
     start, stop,
     playIntro() { introPlaying = true; if (reducedMotion) introT = 10; },
-    renderOnce() { frame(); cancelAnimationFrame(raf); },
+    renderOnce() { frame(); },
     kickAll() { pieces.forEach((_, i) => setTimeout(() => kick(i, 1.2), i * 60)); },
   };
 }

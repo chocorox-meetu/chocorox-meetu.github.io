@@ -73,6 +73,25 @@ const S = {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + len * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + len + 0.05);
   },
+  // a drop of melted chocolate landing (the seams between chapters)
+  drip() {
+    if (!on) return;
+    const t = now();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(1250, t + 0.045);
+    env(g, t, 0.003, 0.09, 0.16); o.connect(g).connect(master); o.start(t); o.stop(t + 0.14);
+  },
+  // crumbs regrouping into a new shape: a faint sparkle
+  shimmer() {
+    if (!on) return;
+    const t = now();
+    for (let i = 0; i < 7; i++) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      const st = t + i * 0.045 + Math.random() * 0.03;
+      o.type = 'sine'; o.frequency.value = 2200 + Math.random() * 2600;
+      env(g, st, 0.002, 0.07, 0.035); o.connect(g).connect(master); o.start(st); o.stop(st + 0.1);
+    }
+  },
   // a small two-note chime (the smiley completes, an order is sent)
   chime() {
     if (!on) return;

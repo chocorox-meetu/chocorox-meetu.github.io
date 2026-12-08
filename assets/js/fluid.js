@@ -1,3 +1,4 @@
+import { addLoop } from './loop.js';
 // "Stir the chocolate": a small real-time fluid simulation (WebGL2, stable fluids).
 // Moving the mouse or a finger over the section swirls chocolate, magenta and milk.
 export function createFluid({ canvas, area, isMobile = false }) {
@@ -116,7 +117,7 @@ export function createFluid({ canvas, area, isMobile = false }) {
   area.addEventListener('pointerleave', () => { ptr.init = false; });
 
   // ---------- step ----------
-  let last = performance.now(), raf = 0, running = false, idle = 0;
+  let last = performance.now(), running = false, idle = 0, unloop = null;
   function step(dt) {
     gl.disable(gl.BLEND);
     let u = use('curl'); gl.uniform2f(u.texel, vel.r.tx[0], vel.r.tx[1]); tex(u.uVel, 0, vel.r.t); blit(crl);
@@ -133,8 +134,8 @@ export function createFluid({ canvas, area, isMobile = false }) {
     const u = use('display'); gl.uniform2f(u.texel, 1 / canvas.width, 1 / canvas.height);
     tex(u.uDye, 0, dye.r.t); gl.uniform3f(u.bg, 0.2, 0.125, 0.165); blit(null);
   }
-  function frame(now) {
-    raf = requestAnimationFrame(frame);
+  function frame() {
+    const now = performance.now();
     const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
     if (ptr.moved && ptr.init) {
       const dx = (ptr.x - ptr.px) * CFG.force * (aspect > 1 ? aspect : 1), dy = (ptr.y - ptr.py) * CFG.force;
@@ -151,7 +152,7 @@ export function createFluid({ canvas, area, isMobile = false }) {
   // a few opening swirls so it never starts blank
   for (let i = 0; i < 5; i++) { const a = Math.random() * 6.28; splat(Math.random(), Math.random(), Math.cos(a) * 400, Math.sin(a) * 400, pick(0.14)); }
   return {
-    start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    start() { if (running) return; running = true; last = performance.now(); unloop = addLoop(frame, 5); },
+    stop() { running = false; unloop?.(); unloop = null; },
   };
 }

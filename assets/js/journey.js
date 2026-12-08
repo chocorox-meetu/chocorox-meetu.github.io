@@ -1,10 +1,12 @@
 // "Out of the oven": a flight down a chocolate tunnel lined with Meetu's photos.
 // One stop per category. Scroll moves the camera; hover ripples a photo; tap opens it.
 import * as THREE from 'three';
+import { addLoop, governRenderer } from './loop.js';
 
 export function createJourney({ canvas, stage, stops, isMobile = false, reducedMotion = false, onHover, onOpen }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
+  governRenderer(renderer, Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const BG = new THREE.Color('#33202a');
   renderer.setClearColor(BG, 1);
@@ -15,6 +17,13 @@ export function createJourney({ canvas, stage, stops, isMobile = false, reducedM
   const GAP = 16;                  // distance between stops along the tunnel
   const R = isMobile ? 2.35 : 3.6; // tunnel radius
   const loader = new THREE.TextureLoader();
+  // decode photos off the main thread where the browser allows it, so loading never stalls scrolling
+  let bitmapLoader = null;
+  if (typeof createImageBitmap === 'function' && !/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) {
+    bitmapLoader = new THREE.ImageBitmapLoader();
+    bitmapLoader.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+  }
+  const uploads = [];
   const panels = [];
   const fogNear = 6, fogFar = 34;
 
@@ -96,13 +105,14 @@ export function createJourney({ canvas, stage, stops, isMobile = false, reducedM
     for (const p of want) {
       if (loading >= 6) break;
       p.userData.loaded = true; loading++;
-      loader.load(p.userData.src, (tex) => {
+      const done = (tex) => {
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
-        p.material.uniforms.uMap.value = tex;
-        gsapSafe(p.material.uniforms.uReady, { value: 1, duration: 0.8 });
+        uploads.push({ p, tex }); // sent to the graphics card one per frame, not all at once
         loading--;
-      }, undefined, () => { loading--; });
+      };
+      if (bitmapLoader) bitmapLoader.load(p.userData.src, (bmp) => { const tex = new THREE.Texture(bmp); tex.flipY = false; tex.needsUpdate = true; done(tex); }, undefined, () => { loading--; });
+      else loader.load(p.userData.src, done, undefined, () => { loading--; });
     }
   };
   const gsapSafe = (o, v) => { if (window.gsap) window.gsap.to(o, v); else o.value = v.value; };
@@ -160,13 +170,18 @@ export function createJourney({ canvas, stage, stops, isMobile = false, reducedM
 
   // ---------- run ----------
   const state = { progress: 0 };
-  let z = 4, vel = 0, raf = 0, running = false;
+  let z = 4, vel = 0, running = false, unloop = null;
   const clock = new THREE.Clock();
   const totalZ = (stops.length - 1) * GAP;
   function frame() {
-    raf = requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 1 / 30);
     const t = clock.elapsedTime;
+    if (uploads.length) {
+      const { p, tex } = uploads.shift();
+      renderer.initTexture(tex);
+      p.material.uniforms.uMap.value = tex;
+      gsapSafe(p.material.uniforms.uReady, { value: 1, duration: 0.8 });
+    }
     const targetZ = 6 - state.progress * totalZ;
     const prevZ = z;
     z += (targetZ - z) * (1 - Math.pow(0.0008, dt));
@@ -196,8 +211,8 @@ export function createJourney({ canvas, stage, stops, isMobile = false, reducedM
   return {
     state,
     stopZ: (k) => k,
-    start() { if (running) return; running = true; clock.getDelta(); frame(); },
-    stop() { running = false; cancelAnimationFrame(raf); },
+    start() { if (running) return; running = true; clock.getDelta(); unloop = addLoop(frame, 20); },
+    stop() { running = false; unloop?.(); unloop = null; },
     count: stops.length,
   };
 }

@@ -1,6 +1,7 @@
+import { addLoop } from './loop.js';
 // Liquid seams: every light/dark boundary on the page is a pour of the colour above it.
 // The drips lengthen as the boundary scrolls up the screen and wobble with scroll speed.
-export function createSeams({ reduced = false, getVelocity = () => 0 } = {}) {
+export function createSeams({ reduced = false, getVelocity = () => 0, onDrip = null } = {}) {
   const NS = 'http://www.w3.org/2000/svg';
   const seams = [];
   let rnd;
@@ -78,9 +79,9 @@ export function createSeams({ reduced = false, getVelocity = () => 0 } = {}) {
   const ro = new ResizeObserver(() => seams.forEach((s) => s.layout()));
   seams.forEach((s) => ro.observe(s.section));
 
-  let raf = 0, last = performance.now(), lastY = window.scrollY;
-  const tick = (now) => {
-    raf = requestAnimationFrame(tick);
+  let last = performance.now(), lastY = window.scrollY;
+  const tick = () => {
+    const now = performance.now();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = now / 1000;
     // scroll speed: Lenis if present, otherwise measured
@@ -94,11 +95,13 @@ export function createSeams({ reduced = false, getVelocity = () => 0 } = {}) {
       // 0 when the seam enters at the bottom of the screen, 1 when it reaches 25% from the top
       const target = Math.max(0, Math.min(1, (vh - top) / (vh * 0.75)));
       s.prog += (target - s.prog) * (1 - Math.pow(0.001, dt));
+      if (!s.dripped && s.prog > 0.55) { s.dripped = true; onDrip?.(); }
+      else if (s.dripped && s.prog < 0.2) s.dripped = false;
       // spring the wobble toward the current speed
       s.wob += ((reduced ? 0 : v) - s.wob) * (1 - Math.pow(0.02, dt));
       draw(s, reduced ? 0 : t);
     }
   };
-  raf = requestAnimationFrame(tick);
-  return { destroy() { cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); } };
+  const unloop = addLoop(tick, 30);
+  return { destroy() { unloop(); io.disconnect(); ro.disconnect(); } };
 }

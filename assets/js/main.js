@@ -31,9 +31,11 @@ if (!canGL) document.documentElement.classList.add('no-webgl');
 /* ------------------------------------------------------------------ smooth scroll */
 let lenis = null;
 if (!reduced && window.Lenis && hasGsap) {
-  lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 1, touchMultiplier: 1.4, smoothWheel: true });
+  // Lusion-like glide: a slightly longer ease on wheel and trackpad; phones keep their native momentum
+  lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 0.95, touchMultiplier: 1.4, smoothWheel: true, syncTouch: false });
   lenis.on('scroll', ScrollTrigger.update);
-  gsap.ticker.add((t) => lenis.raf(t * 1000));
+  // scroll updates first in every frame, before any animation or scene reads it
+  gsap.ticker.add((t) => lenis.raf(t * 1000), false, true);
   gsap.ticker.lagSmoothing(0);
 }
 function scrollToTarget(target, opts = {}) {
@@ -100,6 +102,7 @@ const heroReady = (async () => {
     const { createHero } = await import('./hero.js');
     progress(55);
     hero = await createHero({ canvas: $('#hero-gl'), logoUrl: 'assets/data/logo.json', isMobile, reducedMotion: reduced });
+    if (hasGsap) document.documentElement.classList.add('has-overlap');
     progress(85);
   } catch (err) {
     console.warn('3D hero unavailable, showing the flat logo instead.', err);
@@ -155,18 +158,18 @@ if (hasGsap) {
         hero.state.dip = map(p, 0.03, 0.26);
         hero.state.lift = map(p, 0.0, 0.35);
         hero.state.flood = -0.2 + map(p, 0.2, 0.42) * 1.45;
-        hero.state.text = map(p, 0.37, 0.6);
-        hero.state.scatter = map(p, 0.8, 0.96);
+        hero.state.text = map(p, 0.3, 0.56);
+        hero.state.scatter = map(p, 0.84, 1.0);
       }
       // sound cues as the story plays
-      const f = map(p, 0.2, 0.42), tx = map(p, 0.37, 0.6), sc = map(p, 0.8, 0.96);
+      const f = map(p, 0.2, 0.42), tx = map(p, 0.3, 0.56), sc = map(p, 0.84, 1.0);
       if (f > 0.08 && cue.f <= 0.08) sound.whoosh(1.2);
       if (tx > 0.04 && cue.t <= 0.04) sound.crunch(0.7);
       if (sc > 0.03 && cue.s <= 0.03) sound.crunch(1);
       cue.f = f; cue.t = tx; cue.s = sc;
-      const cap = map(p, 0.55, 0.62) * (1 - map(p, 0.76, 0.82));
+      const cap = map(p, 0.5, 0.58) * (1 - map(p, 0.79, 0.85));
       crumbline.style.opacity = cap.toFixed(3);
-      if (!canGL || !hero) tagFallback.style.opacity = (map(p, 0.37, 0.5) * (1 - map(p, 0.8, 0.92))).toFixed(3);
+      if (!canGL || !hero) tagFallback.style.opacity = (map(p, 0.3, 0.45) * (1 - map(p, 0.84, 0.97))).toFixed(3);
     },
   });
   ScrollTrigger.create({
@@ -207,6 +210,7 @@ $$('[data-dip]').forEach((el) => {
     onEnter: () => {
       if (!reduced) {
         el.classList.remove('is-waiting');
+        sound.tick?.();
         gsap.fromTo($$('.ln', el), RISE_FROM, { ...RISE_TO, duration: 1.15, ease: 'expo.out', stagger: 0.09, clearProps: 'transform,clipPath' });
       }
       setTimeout(() => el.classList.remove('is-dry'), reduced ? 0 : 380);
@@ -574,28 +578,78 @@ function setError(name, msg) {
   F(name).setAttribute('aria-invalid', msg ? 'true' : 'false');
   if (msg) F(name).setAttribute('aria-describedby', `e-${name}`); else F(name).removeAttribute('aria-describedby');
 }
-function validate() {
+const STEP_FIELDS = { 1: ['name', 'product', 'date'], 2: ['people'], 3: [] };
+function validate(only) {
   let first = null;
+  const want = (n) => !only || only.includes(n);
   const fail = (n, m) => { setError(n, m); first = first || F(n); };
-  if (F('name').value.trim().length < 2) fail('name', 'Please add your name so Meetu knows who it’s for.'); else setError('name');
-  if (!F('product').value) fail('product', 'Choose what you’d like to order.'); else setError('product');
-  if (!F('date').value) fail('date', 'Pick the date you need it.');
-  else if (F('date').value < iso(new Date())) fail('date', 'That date has already passed. Pick today or later.');
-  else setError('date');
-  const ppl = F('people').value;
-  if (ppl && (+ppl < 1 || +ppl > 500)) fail('people', 'Enter a number between 1 and 500.'); else setError('people');
+  if (want('name')) { if (F('name').value.trim().length < 2) fail('name', 'Please add your name so Meetu knows who it’s for.'); else setError('name'); }
+  if (want('product')) { if (!F('product').value) fail('product', 'Choose what you’d like to order.'); else setError('product'); }
+  if (want('date')) {
+    if (!F('date').value) fail('date', 'Pick the date you need it.');
+    else if (F('date').value < iso(new Date())) fail('date', 'That date has already passed. Pick today or later.');
+    else setError('date');
+  }
+  if (want('people')) { const ppl = F('people').value; if (ppl && (+ppl < 1 || +ppl > 500)) fail('people', 'Enter a number between 1 and 500.'); else setError('people'); }
   return first;
 }
+
+/* the form in three short steps (all fields show as one form without JavaScript) */
+const formSteps = $$('.form__step', form);
+let formStep = 1;
+form.classList.add('is-stepped');
+$('.form__progress button[data-go="1"]')?.setAttribute('aria-current', 'step');
+function goStep(n, { focus = true, check = true } = {}) {
+  n = Math.max(1, Math.min(3, n));
+  if (n === formStep) return;
+  // moving forward checks the steps being left
+  if (check && n > formStep) {
+    for (let k = formStep; k < n; k++) {
+      const bad = validate(STEP_FIELDS[k]);
+      if (bad) { if (k !== formStep) goStep(k, { check: false }); bad.focus(); $('#form-status').textContent = ''; sound.tick?.(0.6); return; }
+    }
+  }
+  const dir = n > formStep ? 1 : -1;
+  const from = formSteps[formStep - 1], to = formSteps[n - 1];
+  formStep = n;
+  from.classList.remove('is-active'); to.classList.add('is-active');
+  $$('.form__progress button', form).forEach((b) => {
+    const k = +b.dataset.go;
+    if (k === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    b.classList.toggle('is-done', k < n);
+  });
+  if (hasGsap && !reduced) gsap.fromTo(to, { opacity: 0, x: 40 * dir }, { opacity: 1, x: 0, duration: 0.6, ease: 'expo.out', clearProps: 'opacity,transform' });
+  sound.pop?.(1 + n * 0.12);
+  if (focus) to.querySelector('input:not([type=radio]), select, textarea, input[type=radio]:checked')?.focus({ preventScroll: true });
+  // the form's height changed, so everything below moved
+  if (hasGsap) requestAnimationFrame(() => ScrollTrigger.refresh());
+}
+form.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-go]');
+  if (!b) return;
+  e.preventDefault();
+  goStep(+b.dataset.go);
+});
+// pressing Enter in steps 1 and 2 moves on instead of sending
+form.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && formStep < 3 && e.target.matches('input')) { e.preventDefault(); goStep(formStep + 1); }
+});
+window.chxOrderStep = (n, opts) => goStep(n, opts);
 form.addEventListener('input', (e) => {
   renderPreview();
-  if (e.target.closest('.field')?.classList.contains('is-invalid')) validate();
+  if (e.target.closest('.field')?.classList.contains('is-invalid')) validate(STEP_FIELDS[formStep]);
 });
 form.addEventListener('change', () => { syncDelivery(); renderPreview(); });
 form.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (formStep < 3) { goStep(formStep + 1); return; }
   const bad = validate();
   const status = $('#form-status');
-  if (bad) { bad.focus(); status.textContent = 'A couple of things need filling in first.'; return; }
+  if (bad) {
+    const k = +bad.closest('.form__step').dataset.step;
+    if (k !== formStep) goStep(k, { check: false, focus: false });
+    bad.focus(); status.textContent = 'A couple of things need filling in first.'; return;
+  }
   const url = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(buildMessage())}`;
   // note: window.open(..., 'noopener') always returns null, so open normally and cut the link back to us
   const win = window.open(url, '_blank');
@@ -824,6 +878,7 @@ if (canGL) whenNear($('#design'), () => {
       if (state.message.trim()) $('#f-msg').value = state.message.trim();
       form.dispatchEvent(new Event('change', { bubbles: true }));
       renderPreview();
+      window.chxOrderStep?.(1, { check: false, focus: false });
       jumpTo($('#order'), -20);
       setTimeout(() => $('#f-name').focus({ preventScroll: true }), 1500);
     });
@@ -835,7 +890,7 @@ if (canGL) whenNear($('#design'), () => {
 /* ------------------------------------------------------------------ liquid seams between chapters */
 let seamVel = 0;
 lenis?.on('scroll', ({ velocity }) => { seamVel = velocity; });
-try { createSeams({ reduced, getVelocity: () => (lenis ? seamVel : 0) }); } catch (err) { console.warn('seams unavailable', err); }
+try { createSeams({ reduced, getVelocity: () => (lenis ? seamVel : 0), onDrip: () => sound.drip?.() }); } catch (err) { console.warn('seams unavailable', err); }
 
 /* ------------------------------------------------------------------ things lean into fast scrolling */
 if (hasGsap && !reduced && lenis) {
@@ -853,6 +908,7 @@ if (hasGsap) {
   const show = (i) => {
     if (i === cur) return;
     const dir = i > cur ? 1 : -1; cur = i;
+    sound.shimmer?.();
     num.textContent = String(i + 1).padStart(2, '0');
     const old = $('.nav__chapter-name', roll);
     const nu = document.createElement('span'); nu.className = 'nav__chapter-name'; nu.textContent = CH[i][1];
@@ -863,3 +919,32 @@ if (hasGsap) {
   };
   CH.forEach(([sel], i) => ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', onToggle: (st) => { if (st.isActive) show(i); } }));
 }
+
+/* ------------------------------------------------------------------ the crumb world */
+let world = null;
+if (canGL && !reduced) {
+  import('./world.js').then(({ createWorld }) => {
+    try {
+      world = createWorld({
+        canvas: $('#world'), isMobile,
+        chapters: [
+          { sel: '#top', shape: 'none', opacity: 0, trim: 0.75 },
+          { sel: '#story', shape: 'drift', opacity: 0.9, lead: 0.13 },
+          { sel: '#bakes', shape: 'vortex', opacity: 0.55 },
+          { sel: '#meetu', shape: 'ring', target: '.meetu__frame' },
+          { sel: '#reviews', shape: 'river', target: '#river', opacity: 0.5 },
+          { sel: '#how', shape: 'smile', target: '.how__smile' },
+          { sel: '#design', shape: 'planet', target: '.studio__stage' },
+          { sel: '#order', shape: 'orbit', target: '#order-form .is-active .form__next, #order-form .is-active button[type="submit"]', dynamic: true, opacity: 0.85 },
+          { sel: '#care', shape: 'frame', target: '.care__box' },
+          { sel: '#contact', shape: 'pile' },
+        ],
+      });
+      world.start();
+      document.addEventListener('visibilitychange', () => (document.hidden ? world.stop() : world.start()));
+    } catch (err) { console.warn('crumb world unavailable', err); $('#world').hidden = true; }
+  }).catch(() => { $('#world').hidden = true; });
+} else { const w = $('#world'); if (w) w.hidden = true; }
+
+// read-only hooks used by the automated checks
+window.__chx = { hero: () => hero?.state, world: () => world?.fade, journeyActive: () => journeyActive };
