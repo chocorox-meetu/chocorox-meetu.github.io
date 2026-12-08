@@ -3,7 +3,7 @@
 Website for **Chocorox**, the eggless home bakery of Meetu Ramrakhiani in Ghatkopar West, Mumbai.
 Made for the IIMBx *Website Development* final project, with Meetu's permission.
 
-Live site: https://<your-username>.github.io/<repo-name>/
+Live site: https://chocorox-meetu.github.io
 
 ## What's inside
 - `index.html` – the whole page (hero, story, bakes, Meetu, gallery, reviews, how to order, order form, cake care, contact)
