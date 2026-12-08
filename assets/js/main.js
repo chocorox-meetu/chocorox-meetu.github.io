@@ -115,6 +115,7 @@ function reveal() {
 lenis?.stop();
 
 /* ------------------------------------------------------------------ hero scroll: the dip */
+let heroActive = true, galleryActive = false;
 if (hasGsap) {
   const heroEl = $('.hero');
   ScrollTrigger.create({
@@ -130,7 +131,7 @@ if (hasGsap) {
   });
   ScrollTrigger.create({
     trigger: heroEl, start: 'top bottom', end: 'bottom top',
-    onToggle: (self) => { if (!hero) return; self.isActive ? hero.start() : hero.stop(); },
+    onToggle: (self) => { heroActive = self.isActive; if (!hero) return; self.isActive ? hero.start() : hero.stop(); },
   });
   ScrollTrigger.create({
     trigger: heroEl, start: 'top top', end: 'bottom bottom',
@@ -297,8 +298,8 @@ if (canGL) {
     try {
       gallery = createGallery({ canvas: $('#gallery-gl'), stage: $('.gallery__stage'), photos: galleryPhotos, onOpen: openPhoto, isMobile, reducedMotion: reduced });
       if (hasGsap) {
-        ScrollTrigger.create({ trigger: '.gallery', start: 'top bottom', end: 'bottom top', onToggle: (s) => (s.isActive ? gallery.start() : gallery.stop()) });
-        if (ScrollTrigger.isInViewport($('.gallery'))) gallery.start();
+        ScrollTrigger.create({ trigger: '.gallery', start: 'top bottom', end: 'bottom top', onToggle: (s) => { galleryActive = s.isActive; s.isActive ? gallery.start() : gallery.stop(); } });
+        if (ScrollTrigger.isInViewport($('.gallery'))) { galleryActive = true; gallery.start(); }
       } else gallery.start();
       lenis?.on('scroll', ({ velocity }) => gallery?.addScroll(velocity));
     } catch (err) {
@@ -547,7 +548,9 @@ if (finePointer && !reduced && hasGsap) {
 /* ------------------------------------------------------------------ misc */
 $('#year').textContent = String(new Date().getFullYear());
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hero?.stop(); gallery?.stop(); }
-  else ScrollTrigger?.refresh();
+  if (document.hidden) { hero?.stop(); gallery?.stop(); return; }
+  // back on the tab: resume whichever 3D scene is on screen
+  if (hero && (heroActive || !hasGsap)) hero.start();
+  if (gallery && (galleryActive || !hasGsap)) gallery.start();
 });
 window.addEventListener('load', () => ScrollTrigger?.refresh());
