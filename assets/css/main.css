@@ -90,7 +90,6 @@ ul, ol { padding: 0; list-style: none; }
 }
 .dip--dark { --dip-top: var(--milk); --dip-bot: var(--magenta); }
 .dip.is-dry .dip__in { --dip-at: 100%; }
-.dip:hover .dip__in { --dip-at: 44%; }
 
 .display {
   font-size: var(--step-4);
@@ -110,11 +109,8 @@ ul, ol { padding: 0; list-style: none; }
   transition: transform .35s var(--ease-out), background-color .3s, color .3s;
   will-change: transform;
 }
-.btn:hover { transform: translateY(-2px); }
 .btn--wa { background: var(--lime); color: var(--ink); }
-.btn--wa:hover { background: #d6cd55; }
 .btn--light { background: transparent; color: var(--milk); box-shadow: inset 0 0 0 1.5px currentColor; }
-.btn--light:hover { background: var(--milk); color: var(--choc); }
 .btn--big { min-height: 60px; font-size: var(--step-1); padding: .8em 1.7em; }
 .btn--pill { min-height: 44px; padding: .6em 1.25em; font-size: var(--step--1); }
 .wa-icon { width: 1.25em; height: 1.25em; fill: currentColor; }
@@ -131,10 +127,7 @@ ul, ol { padding: 0; list-style: none; }
   border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg) translate(-2px, 2px);
   transition: transform .4s var(--ease-out);
 }
-.link-arrow:hover { background-size: 0 1.5px; background-position: 100% calc(100% - 9px); }
-.link-arrow:hover::after { transform: rotate(45deg) translate(1px, -1px); }
 .link-arrow--up::after { transform: rotate(-45deg) translate(-1px, 2px); }
-.link-arrow--up:hover::after { transform: rotate(-45deg) translate(1px, -2px); }
 
 /* ---------- Loader ---------- */
 .loader {
@@ -216,10 +209,9 @@ dialog .cursor { z-index: 10; }
 .menu__links { display: grid; gap: .1em; font-size: clamp(2rem, 1rem + 4.4vw, 4.6rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.08; }
 .menu__links li { overflow: hidden; }
 .menu__links a { display: inline-block; text-decoration: none; transition: color .3s, transform .5s var(--ease-out); }
-.menu__links a:hover, .menu__links a:focus-visible { color: var(--lime); transform: translateX(.18em); }
+.menu__links a:focus-visible { color: var(--lime); transform: translateX(.18em); }
 .menu__aside { display: grid; gap: 22px; font-size: var(--step--1); color: rgba(247, 238, 242, .80); }
 .menu__aside a { color: var(--milk); font-weight: 600; text-decoration: none; font-size: var(--step-0); }
-.menu__aside a:hover { color: var(--lime); }
 .menu-open .nav__brand { opacity: 0; pointer-events: none; }
 .menu-open .nav__toggle { background: var(--lime); }
 
@@ -452,7 +444,6 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
   box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .5);
   transition: transform .4s var(--ease-out), background-color .3s;
 }
-.stop__btn:hover { transform: translateY(-2px); background: var(--lime); }
 .stop__btn .stop__name::before { content: "See all: "; font-weight: 500; }
 .stop__meta { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; background: var(--choc); color: var(--milk); font-weight: 500; }
 .stop__detail { display: none; }
@@ -522,7 +513,6 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
   transition: transform .5s var(--ease-out);
 }
 .rv--wide { width: clamp(300px, 34vw, 500px); }
-.rv:hover { transform: translateY(-6px) rotate(-1deg); }
 .rv:nth-child(4n+2) { background: var(--magenta); color: #fff; }
 .rv:nth-child(4n+3) { background: var(--lime); color: var(--ink); }
 .rv:nth-child(4n+4) { background: var(--choc-2); color: var(--milk); box-shadow: inset 0 0 0 1px var(--line-dark); }
@@ -594,7 +584,6 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 .care__tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
 .care__tips li { display: flex; gap: 14px; padding: 18px 0; border-top: 1px solid var(--line); font-weight: 500; line-height: 1.45; }
 .care__tips li::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; border: 5px solid var(--lime); border-left-color: transparent; border-top-color: transparent; transform: rotate(45deg); transition: transform .6s var(--ease-out); }
-.care__tips li:hover::before { transform: rotate(405deg); }
 
 /* ---------- 9. Footer ---------- */
 .footer {
@@ -614,7 +603,6 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 .footer__col a:not(.link-arrow) { display: inline-block; padding-block: 10px; margin-block: -10px; }
 .footer__col .link-arrow { justify-self: start; }
 .footer__col a { color: var(--milk); font-weight: 600; text-decoration-color: rgba(247, 238, 242, .4); text-underline-offset: 4px; }
-.footer__col a:hover { color: var(--lime); }
 .footer__card { margin-top: clamp(56px, 8vw, 110px); background: var(--card); border-radius: clamp(20px, 3vw, 36px); padding: clamp(28px, 6vw, 90px); display: grid; place-items: center; }
 .footer__card img { width: min(100%, 860px); }
 .footer__base { margin-top: 28px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; font-size: var(--step--1); color: rgba(247, 238, 242, .74); }
@@ -698,7 +686,7 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 }
 .magnetic { will-change: transform; }
 .menu__links a { background-image: linear-gradient(180deg, var(--milk) 0 56%, var(--milk) 56% 100%); -webkit-background-clip: text; background-clip: text; }
-.menu__links a:hover, .menu__links a:focus-visible { color: transparent; background-image: linear-gradient(180deg, var(--lime) 0 56%, var(--magenta) 56% 100%); }
+.menu__links a:focus-visible { color: transparent; background-image: linear-gradient(180deg, var(--lime) 0 56%, var(--magenta) 56% 100%); }
 @media (prefers-reduced-motion: reduce) { .nav__sound[aria-pressed="true"] .nav__bars i { animation: none; transform: scaleY(.8); } }
 
 /* ---------- Stir the chocolate (fluid behind the story) ---------- */
@@ -707,6 +695,17 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 .story > *:not(.story__fluid) { position: relative; z-index: 1; }
 .story__stir { position: absolute !important; right: max(var(--gutter), env(safe-area-inset-right, 0px)); top: 24px; font-size: var(--step--1); color: rgba(247, 238, 242, .70); }
 .no-fluid .story__fluid, .no-fluid .story__stir { display: none; }
+/* devices that can't run the fluid still get chocolate that slowly moves */
+.no-fluid .story::before {
+  content: ""; position: absolute; inset: -20%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(40% 30% at 30% 40%, rgba(204, 90, 146, .16), transparent 70%),
+    radial-gradient(35% 28% at 70% 60%, rgba(247, 238, 242, .08), transparent 70%),
+    radial-gradient(45% 35% at 55% 25%, rgba(85, 52, 63, .7), transparent 70%);
+  animation: chocSwirl 22s ease-in-out infinite alternate;
+}
+@keyframes chocSwirl { from { transform: rotate(0deg) scale(1); } to { transform: rotate(24deg) scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .no-fluid .story::before { animation: none; } }
 @media (hover: none) { .story__stir { display: none; } }
 
 /* ---------- Design your cake ---------- */
@@ -751,7 +750,10 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 .studio__msg input { width: 100%; min-width: 0; min-height: 50px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--paper); font-size: 16px; }
 .studio__msg input:focus { outline: none; border-color: var(--magenta); }
 .studio__summary { font-size: var(--step--1); color: var(--muted); line-height: 1.5; }
-.studio__use { justify-self: start; }
+.studio__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.btn--ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px currentColor; }
+.studio__use { font-weight: 600; }
+.studio__note { font-size: var(--step--1); color: var(--muted); margin: -6px 0 0; max-width: 46ch; }
 @media (max-width: 960px) {
   .studio__head { grid-template-columns: 1fr; }
   .studio__head p { justify-self: start; }
@@ -767,8 +769,8 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 .dip .ln { display: block; }
 .reviews__big .dip .ln { display: inline-block; }
 .dip.is-waiting .ln { transform: translateY(105%); clip-path: inset(-25% -10% 105% -10%); }
-.wm { display: inline-block; overflow: clip; overflow-clip-margin: .2em; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
-.wi { display: inline-block; will-change: transform; }
+.wm { display: inline-block; overflow: hidden; overflow: clip; overflow-clip-margin: .2em; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.wi { display: inline-block; }
 
 /* ---------- Meet Meetu: her name runs behind the portrait ---------- */
 .meetu { position: relative; isolation: isolate; }
@@ -789,7 +791,7 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 }
 .nav.in-hero .nav__chapter { opacity: 0; }
 .nav__chapter-num { color: var(--magenta-ink); font-variant-numeric: tabular-nums; }
-.nav__chapter-roll { position: relative; display: grid; overflow: clip; height: 1.3em; line-height: 1.3em; min-width: 9.5em; }
+.nav__chapter-roll { position: relative; display: grid; overflow: hidden; overflow: clip; height: 1.3em; line-height: 1.3em; min-width: 9.5em; }
 .nav__chapter-name { grid-area: 1 / 1; white-space: nowrap; }
 @media (max-width: 900px) { .nav__chapter { display: none; } }
 
@@ -819,7 +821,7 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 }
 
 /* phones: keep the grain still (a full-screen moving layer costs more than it adds there) */
-@media (hover: none) { .grain { animation: none; } }
+@media (hover: none) { .grain { animation: none; inset: 0; } }
 
 /* ---------- Hero to story: the story rises through the scattering crumbs ---------- */
 .has-overlap .story {
@@ -829,3 +831,59 @@ dialog::backdrop { background: rgba(43, 24, 32, .55); backdrop-filter: blur(6px)
 }
 .has-overlap .story__stir { top: calc(62vh + 24px); }
 .has-overlap .story__fluid { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 70vh); mask-image: linear-gradient(to bottom, transparent 0, #000 70vh); }
+
+/* ---------- Touch screens: hover effects only where there is a real mouse (no stuck states after a tap on phones) ---------- */
+@media (hover: hover) {
+  .btn--ghost:hover { background: var(--ink); color: #fff; }
+  .dip:hover .dip__in { --dip-at: 44%; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn--wa:hover { background: #d6cd55; }
+  .btn--light:hover { background: var(--milk); color: var(--choc); }
+  .link-arrow:hover { background-size: 0 1.5px; background-position: 100% calc(100% - 9px); }
+  .link-arrow:hover::after { transform: rotate(45deg) translate(1px, -1px); }
+  .link-arrow--up:hover::after { transform: rotate(-45deg) translate(1px, -2px); }
+  .menu__links a:hover { color: var(--lime); transform: translateX(.18em); }
+  .menu__aside a:hover { color: var(--lime); }
+  .stop__btn:hover { transform: translateY(-2px); background: var(--lime); }
+  .rv:hover { transform: translateY(-6px) rotate(-1deg); }
+  .care__tips li:hover::before { transform: rotate(405deg); }
+  .footer__col a:hover { color: var(--lime); }
+  .menu__links a:hover { color: transparent; background-image: linear-gradient(180deg, var(--lime) 0 56%, var(--magenta) 56% 100%); }
+}
+/* on a touch screen, things press in when tapped instead */
+@media (hover: none) {
+  .btn:active, .stop__btn:active { transform: scale(.97); }
+  .rv:active { transform: translateY(-3px) rotate(-.6deg); }
+  .link-arrow:active { background-size: 0 1.5px; background-position: 100% calc(100% - 9px); }
+}
+/* the same text size and tap behaviour on every phone */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+@supports (overflow: clip) { body { overflow-x: clip; } }
+/* the crumb layer keeps one fixed height, so the browser toolbar showing or hiding never resizes it */
+.world { bottom: auto; height: 100vh; height: 100lvh; }
+
+/* ---------- Live map in the footer ---------- */
+.map { position: relative; margin-top: clamp(40px, 6vw, 72px); height: clamp(360px, 42vw, 460px); border-radius: clamp(20px, 3vw, 32px); overflow: hidden; background: #2a1a22; box-shadow: 0 0 0 1px var(--line-dark); isolation: isolate; }
+.map__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; filter: saturate(.9) contrast(1.03); }
+.map__bar, .mapbox__bar {
+  position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  padding: 10px 10px 10px 18px; border-radius: 999px; background: rgba(51, 32, 42, .88); color: var(--milk); pointer-events: none;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.map__bar > *, .mapbox__bar > * { pointer-events: auto; }
+.map__label { margin: 0; font-size: var(--step--1); color: rgba(247, 238, 242, .82); line-height: 1.35; }
+.map__label b { color: var(--milk); font-weight: 600; margin-right: .4em; }
+.map__actions { display: flex; gap: 8px; }
+.map__expand svg { width: 1.1em; height: 1.1em; }
+.mapbox { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--choc); }
+.mapbox::backdrop { background: rgba(43, 24, 32, .6); }
+.mapbox[open] { animation: mapIn .45s var(--ease-out); }
+@keyframes mapIn { from { opacity: 0; transform: scale(.98); } }
+.mapbox__inner { position: relative; width: 100%; height: 100%; }
+.mapbox__frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mapbox__bar { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px)); }
+.cursor.is-hidden { opacity: 0 !important; }
+@media (max-width: 640px) {
+  .map__bar, .mapbox__bar { border-radius: 20px; padding: 10px 10px 10px 14px; }
+  .map__label { flex-basis: 100%; }
+}

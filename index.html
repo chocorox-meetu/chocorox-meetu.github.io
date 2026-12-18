@@ -476,7 +476,7 @@
     <div class="footer__col">
       <h3>Visit</h3>
       <address>B4-1106, The Address Vista (Boulevard-4),<br>Lal Bahadur Shastri Marg, opp. R City Mall,<br>Godrej &amp; Boyce Industry Estate,<br>Ghatkopar West, Mumbai,<br>Maharashtra 400086</address>
-      <a class="link-arrow" href="https://www.google.com/maps/search/?api=1&amp;query=Chocorox%2C%20The%20Address%20Vista%2C%20LBS%20Marg%2C%20Ghatkopar%20West%2C%20Mumbai%20400086" target="_blank" rel="noopener" data-cursor="Map">Open in Google Maps</a>
+      <a class="link-arrow" href="https://www.google.com/maps/dir/?api=1&amp;destination=Chocorox%2C%20The%20Address%20Vista%2C%20LBS%20Marg%2C%20Ghatkopar%20West%2C%20Mumbai%20400086" target="_blank" rel="noopener" data-cursor="Go">Get directions</a>
     </div>
     <div class="footer__col">
       <h3>Hours</h3>
@@ -491,6 +491,30 @@
       <p>100% eggless<br>FSSAI Reg. No. 21521039000082</p>
     </div>
   </div>
+  <!-- her location on a live Google Map; loads when you get near, and opens full screen -->
+  <div class="map" id="map">
+    <iframe class="map__frame" title="Map showing Chocorox in Ghatkopar West, Mumbai" data-src="https://www.google.com/maps?q=Chocorox%2C%20The%20Address%20Vista%2C%20LBS%20Marg%2C%20Ghatkopar%20West%2C%20Mumbai%20400086&amp;z=16&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    <noscript><iframe class="map__frame" title="Map showing Chocorox in Ghatkopar West, Mumbai" src="https://www.google.com/maps?q=Chocorox%2C%20The%20Address%20Vista%2C%20LBS%20Marg%2C%20Ghatkopar%20West%2C%20Mumbai%20400086&amp;z=16&amp;output=embed" loading="lazy"></iframe></noscript>
+    <div class="map__bar">
+      <p class="map__label"><b>Chocorox</b> The Address Vista, Ghatkopar West</p>
+      <div class="map__actions">
+        <a class="btn btn--pill btn--light map__dir" href="https://www.google.com/maps/dir/?api=1&amp;destination=Chocorox%2C%20The%20Address%20Vista%2C%20LBS%20Marg%2C%20Ghatkopar%20West%2C%20Mumbai%20400086" target="_blank" rel="noopener">Directions</a>
+        <button type="button" class="btn btn--pill btn--wa map__expand" id="map-expand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Expand map</button>
+      </div>
+    </div>
+  </div>
+  <dialog class="mapbox" id="mapbox" aria-label="Map of Chocorox" data-lenis-prevent>
+    <div class="mapbox__inner">
+      <iframe class="mapbox__frame" title="Large map showing Chocorox in Ghatkopar West, Mumbai" data-src="https://www.google.com/maps?q=Chocorox%2C%20The%20Address%20Vista%2C%20LBS%20Marg%2C%20Ghatkopar%20West%2C%20Mumbai%20400086&amp;z=16&amp;output=embed" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      <div class="mapbox__bar">
+        <p class="map__label"><b>Chocorox</b> B4-1106, The Address Vista, Ghatkopar West, Mumbai 400086</p>
+        <div class="map__actions">
+          <a class="btn btn--pill btn--light" href="https://www.google.com/maps/dir/?api=1&amp;destination=Chocorox%2C%20The%20Address%20Vista%2C%20LBS%20Marg%2C%20Ghatkopar%20West%2C%20Mumbai%20400086" target="_blank" rel="noopener">Directions</a>
+          <button type="button" class="btn btn--pill btn--wa" id="mapbox-close" autofocus>Close map</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
   <div class="footer__card">
     <img src="assets/img/chocorox-logo.svg" alt="Chocorox" width="1353" height="830" loading="lazy">
   </div>

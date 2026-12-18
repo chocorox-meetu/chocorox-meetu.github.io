@@ -806,7 +806,7 @@ if (canGL && !reduced) whenNear($('#story'), () => {
     try {
       fluid = createFluid({ canvas: $('#fluid'), area: $('#story'), isMobile });
       if (hasGsap) ScrollTrigger.create({ trigger: '#story', start: 'top bottom', end: 'bottom top', onToggle: (st) => (st.isActive ? fluid.start() : fluid.stop()) });
-      if (hasGsap && ScrollTrigger.isInViewport($('#story'))) fluid.start();
+      if (hasGsap) { if (ScrollTrigger.isInViewport($('#story'))) fluid.start(); }
       else fluid.start();
     } catch (err) { console.warn('fluid unavailable', err); document.documentElement.classList.add('no-fluid'); }
   }).catch(() => document.documentElement.classList.add('no-fluid'));
@@ -834,7 +834,12 @@ if (canGL) whenNear($('#design'), () => {
       `<div class="studio__msg"><label class="studio__label" for="cake-msg">Message on top</label><input id="cake-msg" type="text" maxlength="28" placeholder="e.g. Happy 7th Aarav"></div>
        <label class="chip"><input type="checkbox" name="slice" checked><span>Show a slice</span></label>
        <p class="studio__summary" id="studio-summary" aria-live="polite"></p>
-       <a class="btn btn--wa studio__use" href="#order" id="studio-use" data-cursor="Use it">Use this design in my order</a>`;
+       <div class="studio__actions">
+         <a class="btn btn--wa" href="https://wa.me/${WA_NUMBER}" target="_blank" rel="noopener" id="studio-send" data-cursor="Send"><svg viewBox="0 0 24 24" aria-hidden="true" class="wa-icon"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>Send this design to Meetu</a>
+         <button type="button" class="btn btn--ghost" id="studio-pic" data-cursor="Save"><span id="studio-pic-label">Save a picture</span></button>
+         <a class="link-arrow studio__use" href="#order" id="studio-use">Add it to my order form</a>
+       </div>
+       <p class="studio__note">Sending opens WhatsApp with your design written out for Meetu. Add the picture to the chat if you like.</p>`;
     const frostLabel = $$('legend', formEl)[2];
     const summary = () => {
       const t = state.toppings.length ? `, topped with ${state.toppings.join(', ').toLowerCase()}` : '';
@@ -869,6 +874,71 @@ if (canGL) whenNear($('#design'), () => {
     let mt = 0;
     $('#cake-msg').addEventListener('input', (e) => { state.message = e.target.value; clearTimeout(mt); mt = setTimeout(() => { cake.build(state); refresh(); }, 280); });
     formEl.addEventListener('submit', (e) => e.preventDefault());
+
+    // ---- send the design straight to Meetu on WhatsApp ----
+    const designMessage = () => {
+      const lines = [
+        'Hi Meetu! I designed a cake on the Chocorox website. Could you make something like this?', '',
+        `*Tiers:* ${['', 'One', 'Two', 'Three'][state.tiers]}`,
+        `*Sponge:* ${state.sponge}`,
+        `*Frosting:* ${state.frosting}`,
+        `*Drip:* ${state.drip === 'No drip' ? 'None' : state.drip}`,
+        `*Toppings:* ${state.toppings.length ? state.toppings.join(', ') : 'None'}`,
+      ];
+      if (state.message.trim()) lines.push(`*Message on top:* ${state.message.trim()}`);
+      lines.push('', 'It’s just a sketch, so I’d love your ideas too.', '', 'Sent from the Chocorox website');
+      return lines.join('\n');
+    };
+    const sendBtn = $('#studio-send');
+    const syncSend = () => { sendBtn.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(designMessage())}`; };
+    syncSend();
+    formEl.addEventListener('change', syncSend);
+    $('#cake-msg').addEventListener('input', syncSend);
+    sendBtn.addEventListener('click', () => { syncSend(); crumbBurst(sendBtn); sound.crunch(1.1); setTimeout(() => sound.chime(), 180); });
+
+    // ---- a picture card of the cake: shared on phones, downloaded on computers ----
+    const logoImg = new Image(); logoImg.src = 'assets/img/chocorox-logo.svg';
+    let picFile = null, picT = 0;
+    const wrap = (ctx, text, x, y, maxW, lh) => {
+      const words = text.split(' '); let line = '', yy = y;
+      words.forEach((w) => { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { ctx.fillText(line, x, yy); line = w; yy += lh; } else line = t; });
+      if (line) ctx.fillText(line, x, yy); return yy;
+    };
+    const makeCard = () => new Promise((resolve) => {
+      const shot = cake.capture();
+      const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d');
+      const g = x.createRadialGradient(W / 2, 520, 80, W / 2, 560, 820); g.addColorStop(0, '#ffffff'); g.addColorStop(.6, '#f6efe6'); g.addColorStop(1, '#ead9c7');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      if (logoImg.complete && logoImg.naturalWidth) x.drawImage(logoImg, W / 2 - 150, 64, 300, 300 * (logoImg.naturalHeight / logoImg.naturalWidth));
+      const s = Math.min(980 / shot.width, 820 / shot.height);
+      x.drawImage(shot, (W - shot.width * s) / 2, 230 + (820 - shot.height * s) / 2, shot.width * s, shot.height * s);
+      x.fillStyle = '#55343f'; x.font = '600 52px Poppins, sans-serif'; x.textAlign = 'left';
+      x.fillText('My Chocorox cake sketch', 80, 1130);
+      x.fillStyle = '#5a4550'; x.font = '400 30px Poppins, sans-serif';
+      const yEnd = wrap(x, summary() + '.', 80, 1182, W - 160, 42);
+      x.fillStyle = '#a83c74'; x.font = '600 24px Poppins, sans-serif';
+      x.fillText('Designed on chocorox-meetu.github.io', 80, Math.min(H - 48, yEnd + 64));
+      c.toBlob((b) => resolve(b ? new File([b], 'chocorox-cake-sketch.png', { type: 'image/png' }) : null), 'image/png');
+    });
+    // build the picture ahead of time, so sharing happens straight from the tap (phones require that)
+    const prepPic = () => { clearTimeout(picT); picT = setTimeout(async () => { try { picFile = await makeCard(); } catch (e) { picFile = null; } }, 500); };
+    const canShareFiles = (f) => { try { return !!(f && navigator.canShare && navigator.canShare({ files: [f] }) && window.matchMedia('(hover: none)').matches); } catch (e) { return false; } };
+    if (window.matchMedia('(hover: none)').matches && navigator.canShare) $('#studio-pic-label').textContent = 'Share a picture';
+    prepPic();
+    formEl.addEventListener('change', prepPic);
+    $('#cake-msg').addEventListener('input', prepPic);
+    $('#studio-pic').addEventListener('click', async () => {
+      const file = picFile || await makeCard();
+      if (!file) return;
+      sound.pop(1.2);
+      if (canShareFiles(file)) {
+        try { await navigator.share({ files: [file], title: 'My Chocorox cake sketch', text: 'My cake sketch from the Chocorox website' }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    });
     $('#studio-use').addEventListener('click', (e) => {
       e.preventDefault();
       const sel = $('#f-item');
@@ -948,3 +1018,29 @@ if (canGL && !reduced) {
 
 // read-only hooks used by the automated checks
 window.__chx = { hero: () => hero?.state, world: () => world?.fade, journeyActive: () => journeyActive };
+
+/* ------------------------------------------------------------------ live map: loads near the footer, opens full screen */
+{
+  const mapEl = $('#map'), box = $('#mapbox');
+  const load = (f) => { if (f && !f.src && f.dataset.src) f.src = f.dataset.src; };
+  if (mapEl) {
+    whenNear(mapEl, () => load($('.map__frame', mapEl)), '150% 0px');
+    // the custom cursor can't follow inside the map, so hide it there instead of letting it freeze
+    const cur = $('.cursor');
+    mapEl.addEventListener('mouseenter', () => cur?.classList.add('is-hidden'));
+    mapEl.addEventListener('mouseleave', () => cur?.classList.remove('is-hidden'));
+  }
+  if (box) {
+    const open = () => {
+      load($('.mapbox__frame', box));
+      if (typeof box.showModal === 'function') box.showModal(); else box.setAttribute('open', '');
+      lenis?.stop(); sound.whoosh?.();
+    };
+    const close = () => { if (box.open) box.close(); };
+    box.addEventListener('close', () => { lenis?.start(); $('#map-expand')?.focus({ preventScroll: true }); });
+    $('#map-expand')?.addEventListener('click', open);
+    $('#mapbox-close')?.addEventListener('click', close);
+    box.addEventListener('mouseenter', () => $('.cursor')?.classList.add('is-hidden'));
+    box.addEventListener('mouseleave', () => $('.cursor')?.classList.remove('is-hidden'));
+  }
+}

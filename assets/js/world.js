@@ -60,9 +60,12 @@ export function createWorld({ canvas, isMobile = false, chapters }) {
     return { svg: p.ownerSVGElement, pts };
   });
 
-  let W = innerWidth, H = innerHeight;
+  // fixed size: width from the window, height from the canvas itself (100lvh), so phone toolbars never resize it
+  let W = innerWidth, H = canvas.clientHeight || innerHeight, sized = false;
   const resize = () => {
-    W = innerWidth; H = innerHeight;
+    const nw = innerWidth, nh = canvas.clientHeight || innerHeight;
+    if (sized && nw === W && Math.abs(nh - H) < 2) return;
+    sized = true; W = nw; H = nh;
     renderer.setSize(W, H, false);
     camera.left = 0; camera.right = W; camera.top = 0; camera.bottom = -H; camera.updateProjectionMatrix();
   };

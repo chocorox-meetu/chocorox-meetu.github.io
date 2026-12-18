@@ -346,6 +346,12 @@ export function createCake({ canvas, stage, isMobile = false, reducedMotion = fa
   return {
     build,
     get options() { return current; },
+    // a still of the cake as it looks right now (drawn and copied in one go, so nothing is lost)
+    capture() {
+      renderer.render(scene, camera);
+      const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+      c.getContext('2d').drawImage(canvas, 0, 0); return c;
+    },
     start() { if (running) return; running = true; clock.getDelta(); unloop = addLoop(frame, 40); },
     stop() { running = false; unloop?.(); unloop = null; },
   };

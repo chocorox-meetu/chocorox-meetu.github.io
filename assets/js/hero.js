@@ -141,7 +141,8 @@ vec4 diffuseColor = vec4(col, opacity);`)
   { const k2 = new THREE.DirectionalLight(0xfff1e0, 2.2); k2.position.set(-4, 6, 10); textScene.add(k2);
     const r2 = new THREE.DirectionalLight(0xcc5a92, 1.1); r2.position.set(6, -4, 4); textScene.add(r2);
     textScene.add(new THREE.AmbientLight(0xffffff, 0.35)); }
-  const TN = isMobile ? 1500 : 2400;
+  // enough crumbs that every letter reads as a solid shape
+  const TN = isMobile ? 2300 : 3400;
   const tGeo = new THREE.IcosahedronGeometry(1, 0);
   tGeo.setAttribute('position', crumbGeo.attributes.position.clone());
   tGeo.computeVertexNormals();
@@ -152,7 +153,7 @@ vec4 diffuseColor = vec4(col, opacity);`)
   const T = [];
   for (let i = 0; i < TN; i++) {
     const r = Math.random();
-    T.push({ tx: 0, ty: 0, sx: 0, sy: 0, sz: 0, ex: 0, ey: 0, ez: 0, d: Math.random(), s: (0.022 + Math.random() * 0.04) * (isMobile ? 1.3 : 1), rx: Math.random() * 6, ry: Math.random() * 6, w: (Math.random() - 0.5) * 6 });
+    T.push({ tx: 0, ty: 0, sx: 0, sy: 0, sz: 0, ex: 0, ey: 0, ez: 0, d: Math.random(), s: (0.026 + Math.random() * 0.017) * (isMobile ? 1.18 : 1), rx: Math.random() * 6, ry: Math.random() * 6, w: (Math.random() - 0.5) * 6 });
     tCrumbs.setColorAt(i, tPal[r < 0.06 ? 5 : r < 0.11 ? 6 : Math.floor(Math.random() * 5)]);
   }
   tCrumbs.instanceColor.needsUpdate = true;
@@ -166,23 +167,31 @@ vec4 diffuseColor = vec4(col, opacity);`)
     const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
     const cx = cv.getContext('2d');
     cx.fillStyle = '#000'; cx.textBaseline = 'top';
-    cx.font = `600 ${fs}px Poppins, "Segoe UI", sans-serif`;
+    cx.font = `700 ${fs}px Poppins, "Segoe UI", sans-serif`;
     const widest = Math.max(...lines.map((l) => cx.measureText(l).width));
     const scale = Math.min(1, (cw - 20) / widest);
     cx.setTransform(scale, 0, 0, scale, 10, 10);
     lines.forEach((l, i) => cx.fillText(l, 0, i * lh));
     const img = cx.getImageData(0, 0, cw, ch).data;
+    // even coverage: pick a grid spacing that gives about one spot per crumb, so no stroke clumps or thins out
+    let inked = 0;
+    for (let y = 0; y < ch; y += 2) for (let x = 0; x < cw; x += 2) if (img[(y * cw + x) * 4 + 3] > 140) inked++;
+    const step = Math.max(2, Math.sqrt((inked * 4) / TN));
     const pts = [];
-    const step = 3;
-    for (let y = 0; y < ch; y += step) for (let x = 0; x < cw; x += step) if (img[(y * cw + x) * 4 + 3] > 140) pts.push([x, y]);
+    for (let y = step / 2, row = 0; y < ch; y += step, row++) {
+      for (let x = step / 2 + (row % 2) * step / 2; x < cw; x += step) {
+        if (img[((y | 0) * cw + (x | 0)) * 4 + 3] > 140) pts.push([x, y]);
+      }
+    }
+    for (let i = pts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
     const usedW = widest * scale + 20, usedH = lh * lines.length * scale + 10;
     const worldW = viewW * (portrait ? 0.86 : 0.74);
     const k = worldW / usedW;
     for (let i = 0; i < TN; i++) {
-      const p = pts[Math.floor(Math.random() * pts.length)] || [0, 0];
+      const p = pts[i % pts.length] || [0, 0];
       const c = T[i];
-      c.tx = (p[0] - usedW / 2) * k + (Math.random() - 0.5) * k * step;
-      c.ty = -(p[1] - usedH / 2) * k + viewH * 0.05 + (Math.random() - 0.5) * k * step;
+      c.tx = (p[0] - usedW / 2) * k + (Math.random() - 0.5) * k * step * 0.35;
+      c.ty = -(p[1] - usedH / 2) * k + viewH * 0.05 + (Math.random() - 0.5) * k * step * 0.35;
       // start: low in the chocolate, spread wide; end: blown up and out
       c.sx = (Math.random() - 0.5) * viewW * 1.4; c.sy = -viewH * (0.6 + Math.random() * 0.5); c.sz = (Math.random() - 0.5) * 6;
       c.ex = c.tx * 1.6 + (Math.random() - 0.5) * viewW * 0.6; c.ey = viewH * (0.7 + Math.random() * 0.6); c.ez = 2 + Math.random() * 6;
@@ -266,11 +275,20 @@ vec4 diffuseColor = vec4(col, opacity);`)
     if (hit) kick(hit.object.userData.index, 1.8);
   }
   window.addEventListener('pointermove', onMove, { passive: true });
-  if (isMobile && !reducedMotion && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
-    window.addEventListener('deviceorientation', (e) => {
-      if (e.gamma == null) return;
-      target.set(THREE.MathUtils.clamp(e.gamma / 25, -1, 1), THREE.MathUtils.clamp((e.beta - 45) / 30, -1, 1));
-    }, { passive: true });
+  // phones (iPhone and Android alike): your finger works like the mouse, even while you scroll,
+  // and when you're not touching, the logo sways gently on its own. No motion sensors, so every phone behaves the same.
+  const isTouch = window.matchMedia('(hover: none)').matches;
+  let lastTouch = -1e9, touching = false;
+  if (isTouch && !reducedMotion) {
+    const onTouch = (e) => {
+      const t = e.touches[0]; if (!t) return;
+      const r = canvas.getBoundingClientRect();
+      if (t.clientY < r.top || t.clientY > r.bottom) return;
+      onMove(t); touching = true; lastTouch = performance.now();
+    };
+    window.addEventListener('touchstart', onTouch, { passive: true });
+    window.addEventListener('touchmove', onTouch, { passive: true });
+    window.addEventListener('touchend', () => { touching = false; pointerInside = false; }, { passive: true });
   }
   canvas.addEventListener('pointerdown', onDown);
 
@@ -298,8 +316,12 @@ vec4 diffuseColor = vec4(col, opacity);`)
     U.uTime.value += dt;
     if (introPlaying) introT += dt;
 
-    // pointer smoothing + tilt
-    smooth.lerp(target, 1 - Math.pow(0.0015, dt));
+    // pointer smoothing; on a phone with no finger down, a slow idle sway
+    if (isTouch && !reducedMotion && performance.now() - lastTouch > 1600) {
+      const tt = U.uTime.value;
+      target.set(Math.sin(tt * 0.45) * 0.42, Math.sin(tt * 0.31 + 1.2) * 0.2);
+    }
+    smooth.lerp(target, 1 - Math.pow(isTouch && !touching ? 0.08 : 0.0015, dt));
     // where the cursor is, in the logo's own space (for the chocolate swell) and in the world (for the glint)
     {
       ray.setFromCamera(smooth, camera);
@@ -310,7 +332,7 @@ vec4 diffuseColor = vec4(col, opacity);`)
       mouseL.copy(mouseW); logo.worldToLocal(mouseL);
       const near = Math.max(0, 1 - Math.max(0, Math.abs(mouseL.y) - data.height * 0.55) / 1.2);
       U.uMouse.value.set(mouseL.x, mouseL.y);
-      U.uMouseAmp.value += (((pointerInside && !isMobile) ? near : 0) * (1 - state.dip) - U.uMouseAmp.value) * 0.06;
+      U.uMouseAmp.value += (((pointerInside && (!isMobile || touching)) ? near : 0) * (1 - state.dip) - U.uMouseAmp.value) * 0.06;
     }
     logo.rotation.y = smooth.x * 0.32 + Math.sin(U.uTime.value * 0.35) * 0.05;
     logo.rotation.x = -smooth.y * 0.18 + state.lift * 0.35;

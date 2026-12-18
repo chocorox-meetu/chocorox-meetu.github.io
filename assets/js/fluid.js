@@ -4,7 +4,27 @@ import { addLoop } from './loop.js';
 export function createFluid({ canvas, area, isMobile = false }) {
   const gl = canvas.getContext('webgl2', { alpha: false, depth: false, stencil: false, antialias: false, preserveDrawingBuffer: false });
   if (!gl) throw new Error('no webgl2');
-  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float render targets');
+  // phones can take the graphics away under memory pressure: show the moving-chocolate fallback instead of a blank box
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); document.documentElement.classList.add('no-fluid'); });
+  // rendering into half-float textures needs one of these; iPhones and Android phones expose one or the other
+  const hasFloat = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
+  if (!hasFloat) throw new Error('no float render targets');
+  // check which half-float formats can actually be drawn into on this device, and fall back to RGBA where needed
+  const renderable = (ifmt, fmt) => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, ifmt, 4, 4, 0, fmt, gl.HALF_FLOAT, null);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.deleteFramebuffer(f); gl.deleteTexture(t); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return ok;
+  };
+  const FMT = {
+    rgba: [gl.RGBA16F, gl.RGBA],
+    rg: renderable(gl.RG16F, gl.RG) ? [gl.RG16F, gl.RG] : [gl.RGBA16F, gl.RGBA],
+    r: renderable(gl.R16F, gl.RED) ? [gl.R16F, gl.RED] : [gl.RGBA16F, gl.RGBA],
+  };
+  if (!renderable(gl.RGBA16F, gl.RGBA)) throw new Error('half-float targets not renderable');
 
   const SIM = isMobile ? 96 : 128, DYE = isMobile ? 512 : 1024;
   const CFG = { velDiss: 0.985, dyeDiss: 0.975, pressureIters: 18, curl: 22, radius: isMobile ? 0.5 : 0.28, force: 5200 };
@@ -71,7 +91,9 @@ export function createFluid({ canvas, area, isMobile = false }) {
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     return { t, f, w, h, tx: [1 / w, 1 / h] };
   }
-  const dbl = (w, h, i, f) => { let a = fbo(w, h, i, f), b = fbo(w, h, i, f); return { get r() { return a; }, get w() { return b; }, swap() { [a, b] = [b, a]; } }; };
+  const dbl = (w, h, i, f) => { let a = fbo(w, h, i, f), b = fbo(w, h, i, f); return { get r() { return a; }, get w() { return b; }, swap() { [a, b] = [b, a]; }, all: () => [a, b] }; };
+  // free the old buffers when the section is resized, so memory never piles up (phones have little to spare)
+  const free = (...xs) => xs.forEach((x) => { if (!x) return; (x.all ? x.all() : [x]).forEach((o) => { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); }); });
   let vel, dye, prs, div, crl, aspect = 1;
   function size() {
     const r = area.getBoundingClientRect();
@@ -80,12 +102,19 @@ export function createFluid({ canvas, area, isMobile = false }) {
     aspect = canvas.width / canvas.height;
     const res = (n) => aspect > 1 ? [Math.round(n * aspect), n] : [n, Math.round(n / aspect)];
     const [sw, sh] = res(SIM), [dw, dh] = res(DYE);
-    vel = dbl(sw, sh, gl.RG16F, gl.RG); dye = dbl(dw, dh, gl.RGBA16F, gl.RGBA); prs = dbl(sw, sh, gl.R16F, gl.RED);
-    div = fbo(sw, sh, gl.R16F, gl.RED); crl = fbo(sw, sh, gl.R16F, gl.RED);
+    free(vel, dye, prs, div, crl);
+    vel = dbl(sw, sh, ...FMT.rg); dye = dbl(dw, dh, ...FMT.rgba); prs = dbl(sw, sh, ...FMT.r);
+    div = fbo(sw, sh, ...FMT.r); crl = fbo(sw, sh, ...FMT.r);
   }
   size();
   let resizeT = 0;
-  new ResizeObserver(() => { clearTimeout(resizeT); resizeT = setTimeout(size, 150); }).observe(area);
+  let lastW = 0, lastH = 0;
+  new ResizeObserver(() => {
+    const r = area.getBoundingClientRect();
+    if (Math.abs(r.width - lastW) < 2 && Math.abs(r.height - lastH) < 40) return;
+    lastW = r.width; lastH = r.height;
+    clearTimeout(resizeT); resizeT = setTimeout(size, 150);
+  }).observe(area);
 
   const use = (k) => { gl.useProgram(P[k].p); return P[k].u; };
   const tex = (u, unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(u, unit); };

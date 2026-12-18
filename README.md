@@ -13,10 +13,10 @@ Live site: https://chocorox-meetu.github.io
 5. **Meet Meetu** – her portrait appears as chocolate melts off it.
 6. **Reviews** – 28 real Google reviews flowing in rows that speed up with scrolling and can be dragged.
 7. **How ordering works** – her smiley builds itself: step 1 draws one eye, step 2 the other, step 3 the smile.
-8. **Design your cake** – build a cake in 3D and spin it: one to three tiers, six sponges (you see the layers through a cut slice), seven frostings, four chocolate drips, sprinkles that rain down and settle, berries, flowers, macarons, chocolate shards, gold leaf and a message plaque that the cake turns to show you. "Use this design in my order" writes the sketch into the order form. It's a starting point for the conversation; Meetu designs the real cake with the customer.
+8. **Design your cake** – build a cake in 3D and spin it: one to three tiers, six sponges (you see the layers through a cut slice), seven frostings, four chocolate drips, sprinkles that rain down and settle, berries, flowers, macarons, chocolate shards, gold leaf and a message plaque that the cake turns to show you. "Send this design to Meetu" opens WhatsApp with the whole design written out, "Save a picture" makes a picture card of the cake (shared from the phone's share sheet, or downloaded on a computer), and "Add it to my order form" puts it into the form. It's a starting point for the conversation; Meetu designs the real cake with the customer.
 9. **Order** – a short three-step form (what and when, make it yours, getting it to you) that turns into a ready-to-send WhatsApp message, with a live preview building beside it and a burst of crumbs on send. Without JavaScript it shows as one ordinary form.
 10. **Cake care** – her care card slides out of a striped box sleeve, like her real packaging.
-11. **Footer** – white icing drips onto the chocolate; address, hours, contacts, FSSAI number.
+11. **Footer** – address, hours, contacts and FSSAI number, a live Google Map of her location that expands to full screen, and directions.
 
 **The crumb world:** one layer of about 900 crumbs (`world.js`) travels with you through the whole page. After the hero's tagline scatters they drift over the story, swirl into the photo tunnel, orbit Meetu's portrait, stream behind the reviews, trace her smiley, ring the cake you design like a planet, circle the Send button, outline the care box and settle in a pile at the bottom. They spring from shape to shape as you scroll, trail behind fast scrolling, and part around your cursor.
 
@@ -46,3 +46,7 @@ Smoothness: every scene runs on one shared heartbeat (`loop.js`), in the same fr
 three.js r160 (MIT), GSAP 3.13 + ScrollTrigger (free GSAP licence), Lenis 1.1 (MIT), Poppins font (SIL OFL) – licences in `licenses/`.
 
 Must be served over http(s) (GitHub Pages is fine); opening the file straight from disk won't load the 3D parts.
+
+## Phones
+
+Every phone gets the same experience: on iPhone and Android your finger moves the 3D logo the way the mouse does on a computer, and it sways gently on its own when you're not touching it. Hover effects only run where there is a mouse, so nothing sticks after a tap. The crumb layer keeps a fixed height so the browser toolbar appearing or hiding never resizes it, and the chocolate fluid picks whichever graphics format the phone supports (with a moving-chocolate fallback if it can't run at all).
